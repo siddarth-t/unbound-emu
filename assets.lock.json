@@ -1,0 +1,71 @@
+{
+  "version": "4.2.3",
+  "assets": [
+    {
+      "path": "loader.js",
+      "url": "https://cdn.emulatorjs.org/4.2.3/data/loader.js",
+      "bytes": 7594,
+      "sha256": "69e0903bf1e2f62ced78895e7e511fa26e11316f7eb734925c35e919ba1287b2"
+    },
+    {
+      "path": "emulator.min.js",
+      "url": "https://cdn.emulatorjs.org/4.2.3/data/emulator.min.js",
+      "bytes": 426343,
+      "sha256": "6aec3fd7bb2721255801b0a6af02e47e78b05e28a1822b1f213aacbd348abaee"
+    },
+    {
+      "path": "emulator.min.css",
+      "url": "https://cdn.emulatorjs.org/4.2.3/data/emulator.min.css",
+      "bytes": 25630,
+      "sha256": "16406c60b2dc3b04ae9b115e308613e6f567a0cc7068e21d9d0c1e5030fb395e"
+    },
+    {
+      "path": "compression/extract7z.js",
+      "url": "https://cdn.emulatorjs.org/4.2.3/data/compression/extract7z.js",
+      "bytes": 280155,
+      "sha256": "4ac9933b995a516cb6b3ca4027db860278372a20c21c405d93ceb1998498853a"
+    },
+    {
+      "path": "compression/extractzip.js",
+      "url": "https://cdn.emulatorjs.org/4.2.3/data/compression/extractzip.js",
+      "bytes": 196199,
+      "sha256": "3cc825428724213acd43d30552a78008e0869b2326de17dee240dbff9ee2f629"
+    },
+    {
+      "path": "cores/mgba-wasm.data",
+      "url": "https://cdn.emulatorjs.org/4.2.3/data/cores/mgba-wasm.data",
+      "bytes": 1055616,
+      "sha256": "01fcaf6d4296ef1db6676e0c69400c4474e24572d0b2b99cc097e4ae885e02d7"
+    },
+    {
+      "path": "cores/mgba-legacy-wasm.data",
+      "url": "https://cdn.emulatorjs.org/4.2.3/data/cores/mgba-legacy-wasm.data",
+      "bytes": 1054993,
+      "sha256": "e300d2f368c82bf61d77c972c36e367cf16408ec3d50beede080337519a3d696"
+    },
+    {
+      "path": "cores/reports/mgba.json",
+      "url": "https://cdn.emulatorjs.org/4.2.3/data/cores/reports/mgba.json",
+      "bytes": 118,
+      "sha256": "08219f6c855a9d996f04ed21169bb0c5ac64d469a8a536468b9876205b5c268d"
+    },
+    {
+      "path": "cores/desmume-wasm.data",
+      "url": "https://cdn.emulatorjs.org/4.2.3/data/cores/desmume-wasm.data",
+      "bytes": 1172604,
+      "sha256": "a9fddaa4bd742e558dfe5095fa4eaf074493b591a7bc18c5f7c65d64b9fa7572"
+    },
+    {
+      "path": "cores/desmume-legacy-wasm.data",
+      "url": "https://cdn.emulatorjs.org/4.2.3/data/cores/desmume-legacy-wasm.data",
+      "bytes": 1171393,
+      "sha256": "2af5d9642356b9ff8460a04ae5ab013afe34825abaded974a9b613dab73c1d4b"
+    },
+    {
+      "path": "cores/reports/desmume.json",
+      "url": "https://cdn.emulatorjs.org/4.2.3/data/cores/reports/desmume.json",
+      "bytes": 167,
+      "sha256": "d658e595994c6bf66acf3955d31eefe41e1418d58569c702fac80535262f02c2"
+    }
+  ]
+}

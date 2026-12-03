@@ -1,0 +1,11 @@
+node_modules/
+.tools/
+dist/
+.artifacts/
+public/vendor/
+*.gba
+*.nds
+*.sav
+*.state
+*.bios
+.env*

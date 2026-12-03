@@ -1,0 +1,17 @@
+UnboundEMU original application code is GPL-3.0-or-later.
+No independent authorship of upstream emulation engines is claimed.
+
+EmulatorJS 4.2.3: https://github.com/EmulatorJS/EmulatorJS/tree/v4.2.3
+Copyright EmulatorJS contributors. GPL-3.0. Includes its upstream dependencies.
+mGBA: https://github.com/EmulatorJS/emscripten/tree/main/cores/mgba
+Original project https://github.com/mgba-emu/mgba (MPL-2.0).
+DeSmuME: https://github.com/EmulatorJS/emscripten/tree/main/cores/desmume
+Original project https://github.com/TASEmulators/desmume (GPL-2.0).
+RetroArch browser integration: https://github.com/EmulatorJS/RetroArch
+Original project https://github.com/libretro/RetroArch (GPL-3.0).
+Libretro API: https://github.com/libretro/libretro-common
+
+Downloaded binaries are pinned by SHA-256 in assets.lock.json. Core archives include upstream license.txt and core.json.
+The browser adapter replaces only asset transport in memory; vendor files remain unchanged.
+Full license texts are in licenses/. Source provenance must be checked against the upstream build revision before distributing compiled cores publicly. A project link alone is not a substitute for corresponding source.
+No ROMs, commercial artwork, BIOS or firmware are distributed. scripts/test-roms.mjs creates original hardware test programs locally.

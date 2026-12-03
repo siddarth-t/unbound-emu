@@ -1,0 +1,11 @@
+import {build} from 'esbuild';
+import {mkdir,readFile,writeFile,cp} from 'node:fs/promises';
+await mkdir('dist',{recursive:true});
+await build({entryPoints:['src/app.ts'],outfile:'dist/app.js',bundle:true,format:'iife',target:'es2022',minify:true});
+await cp('public','dist',{recursive:true});
+await cp('src/style.css','dist/style.css');
+await cp('assets.lock.json','dist/assets.lock.json');
+await cp('THIRD_PARTY_NOTICES','dist/THIRD_PARTY_NOTICES');
+await cp('licenses','dist/licenses',{recursive:true});
+await writeFile('dist/index.html',await readFile('src/index.html','utf8'));
+console.log('Built dist/');

@@ -1,0 +1,4 @@
+export type ConsoleId='gba'|'nds';
+export interface ConsoleManifest {id:ConsoleId; name:string; core:string; extensions:string[]; maxBytes:number; screens:{width:number;height:number}[]; bios:string; controls:string; version:string; standalone:boolean; capabilities:{states:boolean;touch:boolean;debug:boolean};}
+export interface Game {id:string;title:string;console:ConsoleId;filename:string;bytes:number;favorite:boolean;lastPlayed:number;playtime:number;genre:string;year:string;}
+export interface CoreAdapter {load(game:Game,rom:Uint8Array,save?:Uint8Array):Promise<void>;pause(paused:boolean):void;reset():void;save():Uint8Array|null;state():Uint8Array;restore(data:Uint8Array):void;volume(value:number):void;speed(value:number):void;dispose():void;}
