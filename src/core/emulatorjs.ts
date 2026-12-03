@@ -53,7 +53,7 @@ export class EmulatorAdapter implements CoreAdapter {
       "allow-scripts allow-same-origin allow-downloads",
     );
     frame.srcdoc =
-      '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src blob: data:; script-src blob: \'unsafe-inline\' \'unsafe-eval\'; style-src blob: \'unsafe-inline\'; connect-src blob: data:; img-src blob: data:; worker-src blob:; media-src blob: data:"><style>html,body,#game{margin:0;width:100%;height:100%;background:#080b0c}</style></head><body><div id="game"></div></body></html>';
+      '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src blob: data:; script-src blob: \'unsafe-inline\' \'unsafe-eval\'; style-src blob: \'unsafe-inline\'; connect-src blob: data:; img-src blob: data:; worker-src blob:; media-src blob: data:"><style>html,body,#game{margin:0;width:100%;height:100%;background:#08060b}</style></head><body><div id="game"></div></body></html>';
     const ready = new Promise<void>((resolve, reject) => {
       const timer = setTimeout(
         () =>
@@ -135,8 +135,8 @@ export class EmulatorAdapter implements CoreAdapter {
               disableLocalStorage: true,
               defaultOptions: { saveInterval: 0 },
               volume: 0.7,
-              backgroundColor: "#080b0c",
-              color: "#8bc9a6",
+              backgroundColor: "#08060b",
+              color: "#b784ed",
               buttonOpts: {
                 playPause: { visible: false },
                 play: { visible: false },

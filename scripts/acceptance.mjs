@@ -43,7 +43,7 @@ async function run(url, offline, ids) {
         await page.evaluate(
           () => getComputedStyle(document.documentElement).backgroundColor,
         ),
-        "rgb(19, 22, 25)",
+        "rgb(14, 12, 18)",
       );
     }
     await page
