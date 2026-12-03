@@ -23,6 +23,7 @@ export interface Game {
   playtime: number;
   genre: string;
   year: string;
+  cover?: string;
 }
 export interface CoreAdapter {
   load(game: Game, rom: Uint8Array, save?: Uint8Array): Promise<void>;

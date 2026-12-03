@@ -54,3 +54,7 @@ The initial repository was empty. Development used local Git and existing identi
 ## Preview/import fix
 
 The preview server had been stopped after testing, leaving an open tab unable to fetch its manifest. Restored the preview and removed the manifest fetch from local ROM import. Selective standalone exports still enforce their included-core list. A regression test blocks manifest requests and confirms import succeeds without making one; launching with unavailable assets reports how to recover. Six unit tests and TypeScript checks pass.
+
+## Library images
+
+Game cards support locally stored PNG/JPEG/WebP covers, resized to at most 480 by 360 pixels. When a game has no cover, returning to the library captures a real core screenshot. Custom covers are preserved. Verified automatic capture, custom upload and persistence after reload in Edge. No online artwork service or ROM upload is involved.

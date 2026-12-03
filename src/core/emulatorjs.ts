@@ -5,6 +5,7 @@ interface Runtime {
   gameManager: {
     getSaveFile(): Uint8Array | null;
     getState(): Uint8Array;
+    screenshot(): Promise<Uint8Array>;
     loadState(d: Uint8Array): void;
     restart(): void;
     writeFile(p: string, d: Uint8Array): void;
@@ -210,6 +211,20 @@ export class EmulatorAdapter implements CoreAdapter {
   speed(value: number) {
     this.core.gameManager.setFastForwardRatio(value);
     this.core.gameManager.toggleFastForward(value === 1 ? 0 : 1);
+  }
+  async screenshot(): Promise<Blob> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const data = await Promise.race([
+        this.core.gameManager.screenshot(),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(Error("Screenshot timed out")), 2500);
+        }),
+      ]);
+      return new Blob([new Uint8Array(data)], { type: "image/png" });
+    } finally {
+      clearTimeout(timer);
+    }
   }
   frames() {
     return this.core.gameManager.functions.getFrameNum();

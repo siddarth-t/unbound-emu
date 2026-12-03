@@ -1,3 +1,4 @@
+import { makeCover } from "./cover";
 import { consoles, consoleById } from "./registry";
 import type { Game } from "./core/types";
 import * as store from "./storage";
@@ -15,6 +16,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const input = (id: string) => $(id) as HTMLInputElement;
 const select = (id: string) => $(id) as HTMLSelectElement;
+let coverGame: Game | undefined;
 let games: Game[] = [];
 let active: Game | undefined;
 let adapter: EmulatorAdapter | undefined;
@@ -40,6 +42,18 @@ function button(text: string, action: () => unknown) {
   b.onclick = handle(action);
   return b;
 }
+input("coverFile").onchange = handle(async () => {
+  const file = input("coverFile").files?.[0];
+  const game = coverGame;
+  input("coverFile").value = "";
+  coverGame = undefined;
+  if (!file || !game || !games.some((g) => g.id === game.id)) return;
+  const cover = await makeCover(file);
+  await store.put("games", game.id, { ...game, cover });
+  game.cover = cover;
+  render();
+  notice("Cover saved.");
+});
 function render() {
   const query = input("search").value.toLowerCase();
   const sort = select("sort").value;
@@ -63,7 +77,15 @@ function render() {
     card.className = "card";
     const art = document.createElement("div");
     art.className = "art";
-    art.textContent = game.console.toUpperCase();
+    if (game.cover) {
+      const image = document.createElement("img");
+      image.src = game.cover;
+      image.alt = game.title + " cover";
+      image.loading = "lazy";
+      art.append(image);
+    } else {
+      art.textContent = game.console.toUpperCase();
+    }
     const title = document.createElement("h2");
     title.textContent = game.title;
     const info = document.createElement("small");
@@ -85,6 +107,10 @@ function render() {
     actions.append(
       play,
       fav,
+      button("Set cover", () => {
+        coverGame = game;
+        input("coverFile").click();
+      }),
       button("Rename", async () => {
         const title = prompt("Game title", game.title)?.trim();
         if (title) {
@@ -210,6 +236,15 @@ async function exit() {
   if (loading) throw Error("Wait for core startup to finish.");
   if (active) {
     await flush();
+    if (!active.cover && adapter?.runtime) {
+      try {
+        const cover = await makeCover(await adapter.screenshot());
+        await store.put("games", active.id, { ...active, cover });
+        active.cover = cover;
+      } catch {
+        // A thumbnail failure must not prevent saving or exiting.
+      }
+    }
     adapter?.dispose();
     adapter = undefined;
     active = undefined;
