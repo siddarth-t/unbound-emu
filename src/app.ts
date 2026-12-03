@@ -388,6 +388,9 @@ async function flush() {
 async function exit() {
   if (loading) throw Error("Wait for core startup to finish.");
   if (active) {
+    keyboard.release();
+    adapter?.pause(true);
+    paused = true;
     await flush();
     if (currentSettings.autoCover && !active.cover && adapter?.runtime) {
       try {
@@ -580,12 +583,13 @@ $("downloadHtml").onclick = handle(async () => {
   }
 });
 setInterval(() => {
-  if (active && adapter?.runtime) {
-    const now = performance.now();
-    const elapsed = Math.max(0.001, (now - lastTick) / 1000);
+  const now = performance.now();
+  const elapsed = Math.max(0.001, (now - lastTick) / 1000);
+  // Always advance the clock, including library and startup time.
+  lastTick = now;
+  if (active && adapter?.runtime && !loading && !$("player").hidden) {
     syncPauseState();
-    if (!paused) active.playtime += (now - lastTick) / 1000;
-    lastTick = now;
+    if (!paused) active.playtime += elapsed;
     const frames = adapter.frames();
     $("stats").textContent =
       consoleById(active.console).core +

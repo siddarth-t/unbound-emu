@@ -74,3 +74,7 @@ The upstream play/pause methods re-show their toolbar buttons unless called with
 ## Offline pause test correction
 
 Pinned Chromium can initially suspend audio for a local-file export. Reproduced the five-frame stall locally; the startup activation prompt successfully resumes it. The pause regression now waits for either frame progression or that prompt, activates it when present, then verifies playback and both pause/resume paths. It retains the frame-progress assertions.
+
+## Playtime clock correction
+
+Reproduced a startup race that credited 120 seconds of library idle time to a reopened game: the runtime became available while its metadata write was pending, before lastTick was reset. The clock now advances even when no game is open, excludes loading/hidden player sessions, and pauses the core before exit saves. A regression test delays startup storage and advances two minutes in the library, then verifies only actual session time is added in web and offline exports. Existing totals are preserved because historical idle time cannot be reconstructed reliably.

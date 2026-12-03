@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "assets:fetch": "node scripts/assets.mjs",
     "export": "node scripts/export.mjs",
-    "test:browser": "node scripts/acceptance.mjs && node scripts/settings-test.mjs && node scripts/settings-test.mjs --offline && node scripts/input-test.mjs && node scripts/pause-test.mjs && node scripts/pause-test.mjs --offline",
+    "test:browser": "node scripts/acceptance.mjs && node scripts/settings-test.mjs && node scripts/settings-test.mjs --offline && node scripts/input-test.mjs && node scripts/pause-test.mjs && node scripts/pause-test.mjs --offline && node scripts/playtime-test.mjs && node scripts/playtime-test.mjs --offline",
     "format": "prettier --write src scripts tests docs"
   },
   "devDependencies": {
