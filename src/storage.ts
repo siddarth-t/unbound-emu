@@ -1,8 +1,69 @@
-import type {Game} from './core/types';
-let db:IDBDatabase;
-export async function openStorage(){db=await new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open('unboundemu',1);r.onupgradeneeded=()=>{for(const name of ['games','roms','saves','states'])r.result.createObjectStore(name)};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Close other UnboundEMU tabs to open storage.'));});}
-export function get<T>(store:string,key:IDBValidKey):Promise<T|undefined>{return new Promise((resolve,reject)=>{const r=db.transaction(store).objectStore(store).get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
-export function put(store:string,key:IDBValidKey,value:unknown):Promise<void>{return new Promise((resolve,reject)=>{const tx=db.transaction(store,'readwrite');tx.objectStore(store).put(value,key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Storage write aborted'));});}
-export function list():Promise<Game[]>{return new Promise((resolve,reject)=>{const r=db.transaction('games').objectStore('games').getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
-export function importGame(game:Game,rom:Uint8Array):Promise<void>{return new Promise((resolve,reject)=>{const tx=db.transaction(['games','roms'],'readwrite');tx.objectStore('games').put(game,game.id);tx.objectStore('roms').put(rom,game.id);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Import aborted'));});}
-export function remove(game:Game):Promise<void>{return new Promise((resolve,reject)=>{const tx=db.transaction(['games','roms','saves','states'],'readwrite');for(const name of ['games','roms','saves'])tx.objectStore(name).delete(game.id);for(let slot=1;slot<=3;slot++)tx.objectStore('states').delete(game.id+':'+slot);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});}
+import type { Game } from "./core/types";
+let db: IDBDatabase;
+export async function openStorage() {
+  db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const r = indexedDB.open("unboundemu", 1);
+    r.onupgradeneeded = () => {
+      for (const name of ["games", "roms", "saves", "states"])
+        r.result.createObjectStore(name);
+    };
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    r.onblocked = () =>
+      reject(Error("Close other UnboundEMU tabs to open storage."));
+  });
+}
+export function get<T>(
+  store: string,
+  key: IDBValidKey,
+): Promise<T | undefined> {
+  return new Promise((resolve, reject) => {
+    const r = db.transaction(store).objectStore(store).get(key);
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+export function put(
+  store: string,
+  key: IDBValidKey,
+  value: unknown,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, "readwrite");
+    tx.objectStore(store).put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || Error("Storage write aborted"));
+  });
+}
+export function list(): Promise<Game[]> {
+  return new Promise((resolve, reject) => {
+    const r = db.transaction("games").objectStore("games").getAll();
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+export function importGame(game: Game, rom: Uint8Array): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(["games", "roms"], "readwrite");
+    tx.objectStore("games").put(game, game.id);
+    tx.objectStore("roms").put(rom, game.id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || Error("Import aborted"));
+  });
+}
+export function remove(game: Game): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(
+      ["games", "roms", "saves", "states"],
+      "readwrite",
+    );
+    for (const name of ["games", "roms", "saves"])
+      tx.objectStore(name).delete(game.id);
+    for (let slot = 1; slot <= 3; slot++)
+      tx.objectStore("states").delete(game.id + ":" + slot);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}

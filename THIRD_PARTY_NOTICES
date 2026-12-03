@@ -3,9 +3,9 @@ No independent authorship of upstream emulation engines is claimed.
 
 EmulatorJS 4.2.3: https://github.com/EmulatorJS/EmulatorJS/tree/v4.2.3
 Copyright EmulatorJS contributors. GPL-3.0. Includes its upstream dependencies.
-mGBA: https://github.com/EmulatorJS/emscripten/tree/main/cores/mgba
+mGBA: https://github.com/EmulatorJS/mgba
 Original project https://github.com/mgba-emu/mgba (MPL-2.0).
-DeSmuME: https://github.com/EmulatorJS/emscripten/tree/main/cores/desmume
+DeSmuME: https://github.com/EmulatorJS/desmume
 Original project https://github.com/TASEmulators/desmume (GPL-2.0).
 RetroArch browser integration: https://github.com/EmulatorJS/RetroArch
 Original project https://github.com/libretro/RetroArch (GPL-3.0).

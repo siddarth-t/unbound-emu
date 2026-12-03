@@ -1,43 +1,228 @@
-import type {CoreAdapter,Game} from './types';
-import {consoleById} from '../registry';
-import {getLock,forCores,assetBytes} from '../assets';
-interface Runtime {gameManager:{getSaveFile():Uint8Array|null;getState():Uint8Array;loadState(d:Uint8Array):void;restart():void;writeFile(p:string,d:Uint8Array):void;getSaveFilePath():string;loadSaveFiles():void;setFastForwardRatio(n:number):void;toggleFastForward(n:number):void;functions:{getFrameNum():number}};pause():void;play():void;setVolume(n:number):void;}
+import type { CoreAdapter, Game } from "./types";
+import { consoleById } from "../registry";
+import { getLock, forCores, assetBytes } from "../assets";
+interface Runtime {
+  gameManager: {
+    getSaveFile(): Uint8Array | null;
+    getState(): Uint8Array;
+    loadState(d: Uint8Array): void;
+    restart(): void;
+    writeFile(p: string, d: Uint8Array): void;
+    getSaveFilePath(): string;
+    loadSaveFiles(): void;
+    setFastForwardRatio(n: number): void;
+    toggleFastForward(n: number): void;
+    functions: { getFrameNum(): number };
+  };
+  pause(): void;
+  play(): void;
+  setVolume(n: number): void;
+}
 export class EmulatorAdapter implements CoreAdapter {
- frame?:HTMLIFrameElement;urls:string[]=[];runtime?:Runtime;cancel?:()=>void;
- constructor(private host:HTMLElement){}
- async load(game:Game,rom:Uint8Array,save?:Uint8Array){
-  const manifest=consoleById(game.console);const assets=forCores((await getLock()).assets,[manifest.core]);const paths:Record<string,string>={};
-  for(const asset of assets){const bytes=await assetBytes(asset);const mime=asset.path.endsWith('.js')?'text/javascript':asset.path.endsWith('.css')?'text/css':'application/octet-stream';const url=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:mime}));this.urls.push(url);paths[asset.path.split('/').pop()!]=url;}
-  const romUrl=URL.createObjectURL(new Blob([new Uint8Array(rom)]));this.urls.push(romUrl);
-  const frame=document.createElement('iframe');this.frame=frame;frame.title=game.title;frame.allow='autoplay; fullscreen; gamepad';frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-downloads');
-  frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src blob: data:; script-src blob: \'unsafe-inline\' \'unsafe-eval\'; style-src blob: \'unsafe-inline\'; connect-src blob: data:; img-src blob: data:; worker-src blob:; media-src blob: data:"><style>html,body,#game{margin:0;width:100%;height:100%;background:#080b0c}</style></head><body><div id="game"></div></body></html>';
-  const ready=new Promise<void>((resolve,reject)=>{
-   const timer=setTimeout(()=>reject(Error('Core startup timed out. Exit and try another ROM.')),45000);this.cancel=()=>{clearTimeout(timer);reject(Error('Core startup cancelled'));};
-   frame.onload=()=>{
-    const w=frame.contentWindow as Window & {EmulatorJS:new(el:string,config:unknown)=>Runtime & {on(name:string,cb:()=>void):void}};
-    const doc=frame.contentDocument!;const css=doc.createElement('link');css.rel='stylesheet';css.href=paths['emulator.min.css'];doc.head.append(css);
-    const script=doc.createElement('script');script.src=paths['emulator.min.js'];script.onerror=()=>{clearTimeout(timer);reject(Error('Runtime failed to load'));};
-    script.onload=()=>{
-     try{
-      // Keep upstream downloads inside the verified local asset set.
-      const proto=w.EmulatorJS.prototype as unknown as {downloadFile:(path:string,cb:unknown,absolute:boolean,opts:{responseType?:string;method?:string})=>Promise<unknown>};
-      proto.downloadFile=async(path,_cb,absolute,opts)=>{try{const url=absolute?path:paths[path.split('/').pop()!];if(!url||!url.startsWith('blob:'))return -1;if(opts.method==='HEAD')return {headers:{}};const r=await fetch(url);let data:unknown=opts.responseType==='text'?await r.text():await r.arrayBuffer();if(typeof data==='string'){try{data=JSON.parse(data)}catch{}}return {data,headers:{}};}catch{return -1;}};
-      const e=new w.EmulatorJS('#game',{system:manifest.core,gameUrl:romUrl,gameName:game.id,dataPath:'./',filePaths:paths,startOnLoad:true,threads:false,disableDatabases:true,disableLocalStorage:true,defaultOptions:{saveInterval:0},volume:.7,backgroundColor:'#080b0c',color:'#8bc9a6',buttonOpts:{netplay:{visible:false},cheat:{visible:false},saveState:{visible:false},loadState:{visible:false},saveSavFiles:{visible:false},loadSavFiles:{visible:false}}});
-      e.on('start',()=>{try{this.runtime=e;if(save){e.gameManager.writeFile(e.gameManager.getSaveFilePath(),save);e.gameManager.loadSaveFiles();e.gameManager.restart();}clearTimeout(timer);this.cancel=undefined;resolve();}catch(err){clearTimeout(timer);reject(err);}});
-     }catch(err){clearTimeout(timer);reject(err);}
-    };doc.body.append(script);
-   };
-  });
-  this.host.replaceChildren(frame);await ready;frame.contentWindow?.focus();
- }
- private get core(){if(!this.runtime)throw Error('Core is not ready');return this.runtime;}
- pause(paused:boolean){paused?this.core.pause():this.core.play();}
- reset(){this.core.gameManager.restart();}
- save(){const data=this.core.gameManager.getSaveFile();return data?new Uint8Array(data):null;}
- state(){return new Uint8Array(this.core.gameManager.getState());}
- restore(data:Uint8Array){this.core.gameManager.loadState(data);}
- volume(value:number){this.core.setVolume(value);}
- speed(value:number){this.core.gameManager.setFastForwardRatio(value);this.core.gameManager.toggleFastForward(value===1?0:1);}
- frames(){return this.core.gameManager.functions.getFrameNum();}
- dispose(){this.cancel?.();this.cancel=undefined;try{this.runtime?.pause()}catch{}this.frame?.remove();this.runtime=undefined;for(const url of this.urls)URL.revokeObjectURL(url);this.urls=[];}
+  frame?: HTMLIFrameElement;
+  urls: string[] = [];
+  runtime?: Runtime;
+  cancel?: () => void;
+  constructor(private host: HTMLElement) {}
+  async load(game: Game, rom: Uint8Array, save?: Uint8Array) {
+    const manifest = consoleById(game.console);
+    const assets = forCores((await getLock()).assets, [manifest.core]);
+    const paths: Record<string, string> = {};
+    for (const asset of assets) {
+      const bytes = await assetBytes(asset);
+      const mime = asset.path.endsWith(".js")
+        ? "text/javascript"
+        : asset.path.endsWith(".css")
+          ? "text/css"
+          : "application/octet-stream";
+      const url = URL.createObjectURL(
+        new Blob([new Uint8Array(bytes)], { type: mime }),
+      );
+      this.urls.push(url);
+      paths[asset.path.split("/").pop()!] = url;
+    }
+    const romUrl = URL.createObjectURL(new Blob([new Uint8Array(rom)]));
+    this.urls.push(romUrl);
+    const frame = document.createElement("iframe");
+    this.frame = frame;
+    frame.title = game.title;
+    frame.allow = "autoplay; fullscreen; gamepad";
+    frame.setAttribute(
+      "sandbox",
+      "allow-scripts allow-same-origin allow-downloads",
+    );
+    frame.srcdoc =
+      '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src blob: data:; script-src blob: \'unsafe-inline\' \'unsafe-eval\'; style-src blob: \'unsafe-inline\'; connect-src blob: data:; img-src blob: data:; worker-src blob:; media-src blob: data:"><style>html,body,#game{margin:0;width:100%;height:100%;background:#080b0c}</style></head><body><div id="game"></div></body></html>';
+    const ready = new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(
+        () =>
+          reject(Error("Core startup timed out. Exit and try another ROM.")),
+        45000,
+      );
+      this.cancel = () => {
+        clearTimeout(timer);
+        reject(Error("Core startup cancelled"));
+      };
+      frame.onload = () => {
+        const w = frame.contentWindow as Window & {
+          EmulatorJS: new (
+            el: string,
+            config: unknown,
+          ) => Runtime & { on(name: string, cb: () => void): void };
+        };
+        const getGamepads = w.navigator.getGamepads?.bind(w.navigator);
+        Object.defineProperty(w.navigator, "getGamepads", {
+          value: () => {
+            try {
+              return getGamepads?.() || [];
+            } catch {
+              return [];
+            }
+          },
+        });
+        const doc = frame.contentDocument!;
+        const css = doc.createElement("link");
+        css.rel = "stylesheet";
+        css.href = paths["emulator.min.css"];
+        doc.head.append(css);
+        const script = doc.createElement("script");
+        script.src = paths["emulator.min.js"];
+        script.onerror = () => {
+          clearTimeout(timer);
+          reject(Error("Runtime failed to load"));
+        };
+        script.onload = () => {
+          try {
+            // Keep upstream downloads inside the verified local asset set.
+            const proto = w.EmulatorJS.prototype as unknown as {
+              downloadFile: (
+                path: string,
+                cb: unknown,
+                absolute: boolean,
+                opts: { responseType?: string; method?: string },
+              ) => Promise<unknown>;
+            };
+            proto.downloadFile = async (path, _cb, absolute, opts) => {
+              try {
+                const url = absolute ? path : paths[path.split("/").pop()!];
+                if (!url || !url.startsWith("blob:")) return -1;
+                if (opts.method === "HEAD") return { headers: {} };
+                const r = await fetch(url);
+                let data: unknown =
+                  opts.responseType === "text"
+                    ? await r.text()
+                    : await r.arrayBuffer();
+                if (typeof data === "string") {
+                  try {
+                    data = JSON.parse(data);
+                  } catch {}
+                }
+                return { data, headers: {} };
+              } catch {
+                return -1;
+              }
+            };
+            const e = new w.EmulatorJS("#game", {
+              system: manifest.core,
+              gameUrl: romUrl,
+              gameName: game.id,
+              dataPath: "./",
+              filePaths: paths,
+              startOnLoad: true,
+              threads: false,
+              disableDatabases: true,
+              disableLocalStorage: true,
+              defaultOptions: { saveInterval: 0 },
+              volume: 0.7,
+              backgroundColor: "#080b0c",
+              color: "#8bc9a6",
+              buttonOpts: {
+                playPause: { visible: false },
+                play: { visible: false },
+                pause: { visible: false },
+                restart: { visible: false },
+                exitEmulation: { visible: false },
+                quickSave: { visible: false },
+                quickLoad: { visible: false },
+                contextMenu: { visible: false },
+                netplay: { visible: false },
+                cheat: { visible: false },
+                saveState: { visible: false },
+                loadState: { visible: false },
+                saveSavFiles: { visible: false },
+                loadSavFiles: { visible: false },
+              },
+            });
+            e.on("start", () => {
+              try {
+                this.runtime = e;
+                if (save) {
+                  e.gameManager.writeFile(
+                    e.gameManager.getSaveFilePath(),
+                    save,
+                  );
+                  e.gameManager.loadSaveFiles();
+                  e.gameManager.restart();
+                }
+                clearTimeout(timer);
+                this.cancel = undefined;
+                resolve();
+              } catch (err) {
+                clearTimeout(timer);
+                reject(err);
+              }
+            });
+          } catch (err) {
+            clearTimeout(timer);
+            reject(err);
+          }
+        };
+        doc.body.append(script);
+      };
+    });
+    this.host.replaceChildren(frame);
+    await ready;
+    frame.contentWindow?.focus();
+  }
+  private get core() {
+    if (!this.runtime) throw Error("Core is not ready");
+    return this.runtime;
+  }
+  pause(paused: boolean) {
+    paused ? this.core.pause() : this.core.play();
+  }
+  reset() {
+    this.core.gameManager.restart();
+  }
+  save() {
+    const data = this.core.gameManager.getSaveFile();
+    return data ? new Uint8Array(data) : null;
+  }
+  state() {
+    return new Uint8Array(this.core.gameManager.getState());
+  }
+  restore(data: Uint8Array) {
+    this.core.gameManager.loadState(data);
+  }
+  volume(value: number) {
+    this.core.setVolume(value);
+  }
+  speed(value: number) {
+    this.core.gameManager.setFastForwardRatio(value);
+    this.core.gameManager.toggleFastForward(value === 1 ? 0 : 1);
+  }
+  frames() {
+    return this.core.gameManager.functions.getFrameNum();
+  }
+  dispose() {
+    this.cancel?.();
+    this.cancel = undefined;
+    try {
+      this.runtime?.pause();
+    } catch {}
+    this.frame?.remove();
+    this.runtime = undefined;
+    for (const url of this.urls) URL.revokeObjectURL(url);
+    this.urls = [];
+  }
 }

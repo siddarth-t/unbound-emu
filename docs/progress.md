@@ -1,9 +1,52 @@
 # Development progress
 
-Repository started empty. Existing GitHub repository cloned with local Git; no history replaced.
+Validated on December 3, 2026. This is the first functional local platform milestone, not the complete long-term feature set.
 
-Implemented: typed console manifests; verified, on-demand local core loading; iframe lifecycle; ROM validation/hashing; IndexedDB library; favorites/search/sorting; keyboard/gamepad/touch through upstream runtime; cartridge save backup/import; three state slots with ROM/core checks; pause/reset/volume/speed/fullscreen; runtime frame counter; selective build-time and browser HTML export.
+## Implemented
 
-Validation is in progress. No commercial game has been tested. No performance target or extended gameplay claim is made.
+- GBA and DS adapters using locally hosted, hash-pinned EmulatorJS 4.2.3 mGBA/DeSmuME binaries.
+- Registry, persistent ROM library, duplicate hashing, header validation, search, favorites, sorting, rename, remove and playtime.
+- Real core graphics, runtime audio path, keyboard/gamepad/touch integration, pause, reset, speed, volume and fullscreen.
+- Cartridge save autosave/export/reimport; three state slots with ROM/core-version checks.
+- Build-time and browser-generated selective offline HTML from the shared application.
+- Service worker caching, asset integrity enforcement, frame counters, lifecycle cleanup, CI and manual Pages workflow.
+- Architecture, integration guidance, threat model, upstream attribution.
 
-Remaining: browser validation and fixes; restricted-storage fallback; metadata artwork/import/export; patching; advanced debugger adapters; service worker; authorized Google Sites validation; broad compatibility/long-duration testing; corresponding-source provenance for public binary distribution.
+## Verified
+
+Six unit tests and TypeScript checks pass. Original ARM framebuffer test programs boot and render expected output in both cores. The GBA probe writes SRAM; the DS probe initializes video but does not exercise game-level save SPI.
+
+Headless Chrome 158.0.8127.89, Edge 158.0.4370.45 and Playwright Firefox 142.0.1 pass web, combined offline, GBA-only offline and DS-only offline checks. Each checks boot/frame progression, state save/load, cartridge-save export/reimport and library persistence. This verifies save transport, not every game's save semantics.
+
+Offline files make zero HTTP(S) requests; tests also reject external script/style elements. Both full and selective exports include license texts. Screenshots in screenshots/ show original framebuffer probes, not commercial gameplay.
+
+A corrupted runtime asset is rejected and the library recovers. After caching the shell and GBA core, the hosted app reloads and starts GBA with the browser offline.
+
+Raw browser results are in validation/. Timing fields include test interactions and save work, not just startup. Frame-rate samples are short synthetic-probe observations, not real-game benchmarks. Headless execution and the development machine are not representative of Chromebooks.
+
+## Fixes found during testing
+
+- Local-file gamepad permission denial now degrades to keyboard/touch.
+- Standalone packaging handles formatted stylesheet tags and literal replacement characters.
+- Concurrent save flushes are awaited before disposal.
+- Empty cartridge-save buffers leave existing saves untouched.
+- Performance display resets when switching games.
+- Duplicate runtime lifecycle controls are hidden so platform save handling owns exit/reset.
+
+## Export sizes
+
+- Combined: 7317955 bytes.
+- GBA only: 4191695 bytes.
+- DS only: 4502970 bytes.
+
+## Remaining work
+
+All commercial games in the brief remain untested, including Pokémon Unbound, Ultimate Fusion, SoulSilver and Black/Black 2. Audio quality, interactive input accuracy, gamepad hardware, touchscreen accuracy, long-duration saving and performance need real gameplay testing.
+
+Advanced CPU/register/memory debugging is not exposed by the selected runtime and is explicitly unavailable. Artwork, full metadata editing/import/export, patches, automatic state recovery, expanded preferences and additional library sections remain future work. No additional console has been implemented.
+
+Google Sites requires an authorized target for embedding validation. Browser storage denial currently gives a clear error; a temporary-memory gameplay fallback is not implemented. Storage exhaustion, crash injection and interrupted-download recovery require more testing.
+
+Public Pages deployment and binary release distribution remain pending exact corresponding-source provenance for the downloaded core binaries. Upstream reports record build dates but not source commits. No downloaded emulator binary, ROM, BIOS or firmware is committed.
+
+The initial repository was empty. Development used local Git and existing identity, with no fabricated history or global Git configuration changes.

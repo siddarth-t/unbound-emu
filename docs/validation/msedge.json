@@ -1,0 +1,53 @@
+{
+  "browser": "158.0.4370.45",
+  "results": [
+    {
+      "mode": "web",
+      "console": "gba",
+      "bootAndSaveTestMs": 4009,
+      "stats": "mgba · EmulatorJS 4.2.3\nFrames executed: 68\nFrames / second: 59",
+      "stateRoundTrip": true,
+      "saveExportAndReimport": true
+    },
+    {
+      "mode": "web",
+      "console": "nds",
+      "bootAndSaveTestMs": 5047,
+      "stats": "desmume · EmulatorJS 4.2.3\nFrames executed: 83\nFrames / second: 61",
+      "stateRoundTrip": true,
+      "saveExportAndReimport": true
+    },
+    {
+      "mode": "file-offline",
+      "console": "gba",
+      "bootAndSaveTestMs": 4015,
+      "stats": "mgba · EmulatorJS 4.2.3\nFrames executed: 78\nFrames / second: 60",
+      "stateRoundTrip": true,
+      "saveExportAndReimport": true
+    },
+    {
+      "mode": "file-offline",
+      "console": "nds",
+      "bootAndSaveTestMs": 5043,
+      "stats": "desmume · EmulatorJS 4.2.3\nFrames executed: 75\nFrames / second: 60",
+      "stateRoundTrip": true,
+      "saveExportAndReimport": true
+    },
+    {
+      "mode": "file-offline",
+      "console": "gba",
+      "bootAndSaveTestMs": 4031,
+      "stats": "mgba · EmulatorJS 4.2.3\nFrames executed: 82\nFrames / second: 59",
+      "stateRoundTrip": true,
+      "saveExportAndReimport": true
+    },
+    {
+      "mode": "file-offline",
+      "console": "nds",
+      "bootAndSaveTestMs": 5084,
+      "stats": "desmume · EmulatorJS 4.2.3\nFrames executed: 76\nFrames / second: 60",
+      "stateRoundTrip": true,
+      "saveExportAndReimport": true
+    }
+  ]
+}
