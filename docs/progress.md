@@ -70,3 +70,7 @@ The first run on the supported runner then exposed an uncaught optional wake-loc
 ## Pause synchronization
 
 The upstream play/pause methods re-show their toolbar buttons unless called with dontUpdate. The adapter now preserves the hidden controls, reads runtime pause/audio state for the outer button, and explicitly resumes suspended audio. A contextual in-frame activation prompt appears only while audio is suspended, for browsers that require a gesture in that frame. Regression checks verify frame counts stop/restart and both resume paths recover suspended audio. The reported Chromebook/Google Sites environment still needs user confirmation.
+
+## Offline pause test correction
+
+Pinned Chromium can initially suspend audio for a local-file export. Reproduced the five-frame stall locally; the startup activation prompt successfully resumes it. The pause regression now waits for either frame progression or that prompt, activates it when present, then verifies playback and both pause/resume paths. It retains the frame-progress assertions.

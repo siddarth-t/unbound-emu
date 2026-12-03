@@ -249,6 +249,7 @@ export class EmulatorAdapter implements CoreAdapter {
     if (this.resumePrompt || !this.frame?.contentDocument) return;
     const button = this.frame.contentDocument.createElement("button");
     button.textContent = "Click to start / resume game";
+    button.dataset.resumeGame = "";
     button.style.cssText =
       "position:fixed;inset:40% 15% auto;z-index:2147483647;padding:18px;background:#c4a0f2;color:#0e0c12;border:0;border-radius:8px;font:18px sans-serif;cursor:pointer";
     button.onclick = () => this.pause(false);
