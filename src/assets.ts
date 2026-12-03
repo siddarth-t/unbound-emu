@@ -22,10 +22,16 @@ let lock: Bundle["lock"];
 export async function getLock() {
   return (lock ||=
     window.UNBOUND_BUNDLE?.lock ||
-    (await fetch("./assets.lock.json").then((r) => {
-      if (!r.ok) throw Error("Asset manifest unavailable");
-      return r.json();
-    })));
+    (await fetch("./assets.lock.json")
+      .catch(() => {
+        throw Error(
+          "Cannot reach the emulator files. Start the local preview server, or open the exported standalone HTML.",
+        );
+      })
+      .then((r) => {
+        if (!r.ok) throw Error("Asset manifest unavailable");
+        return r.json();
+      })));
 }
 export function forCores(assets: Asset[], cores: string[]) {
   return assets.filter(

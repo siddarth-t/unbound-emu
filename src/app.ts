@@ -118,7 +118,8 @@ async function importFiles(files: FileList | File[]) {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const c = identify(file.name, bytes);
       if (
-        !(await getLock()).assets.some(
+        window.UNBOUND_BUNDLE &&
+        !window.UNBOUND_BUNDLE.lock.assets.some(
           (a) => a.path === "cores/" + c.core + "-wasm.data",
         )
       )

@@ -50,3 +50,7 @@ Google Sites requires an authorized target for embedding validation. Browser sto
 Public Pages deployment and binary release distribution remain pending exact corresponding-source provenance for the downloaded core binaries. Upstream reports record build dates but not source commits. No downloaded emulator binary, ROM, BIOS or firmware is committed.
 
 The initial repository was empty. Development used local Git and existing identity, with no fabricated history or global Git configuration changes.
+
+## Preview/import fix
+
+The preview server had been stopped after testing, leaving an open tab unable to fetch its manifest. Restored the preview and removed the manifest fetch from local ROM import. Selective standalone exports still enforce their included-core list. A regression test blocks manifest requests and confirms import succeeds without making one; launching with unavailable assets reports how to recover. Six unit tests and TypeScript checks pass.
