@@ -66,3 +66,7 @@ Browser checks cover settings inheritance/persistence/isolation, iframe hotkeys,
 The five initial GitHub checks failed when ubuntu-latest selected Ubuntu 26.04, unsupported by pinned Playwright 1.56.1. CI now uses Ubuntu 24.04. Browser installation failed before browser tests ran; builds and unit tests had passed.
 
 The first run on the supported runner then exposed an uncaught optional wake-lock permission rejection. The iframe now handles only that specific permission denial; unrelated errors remain visible. Local Edge and pinned Chromium checks cover web and offline exports.
+
+## Pause synchronization
+
+The upstream play/pause methods re-show their toolbar buttons unless called with dontUpdate. The adapter now preserves the hidden controls, reads runtime pause/audio state for the outer button, and explicitly resumes suspended audio. A contextual in-frame activation prompt appears only while audio is suspended, for browsers that require a gesture in that frame. Regression checks verify frame counts stop/restart and both resume paths recover suspended audio. The reported Chromebook/Google Sites environment still needs user confirmation.

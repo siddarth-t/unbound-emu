@@ -19,8 +19,17 @@ interface Runtime {
     functions: { getFrameNum(): number };
   };
   toggleVirtualGamepad(enabled: boolean): void;
-  pause(): void;
-  play(): void;
+  paused: boolean;
+  Module?: {
+    AL?: {
+      currentCtx?: {
+        audioCtx?: AudioContext;
+        sources?: { gain?: { context?: AudioContext } }[];
+      };
+    };
+  };
+  pause(dontUpdate?: boolean): void;
+  play(dontUpdate?: boolean): void;
   setVolume(n: number): void;
 }
 export class EmulatorAdapter implements CoreAdapter {
@@ -28,6 +37,7 @@ export class EmulatorAdapter implements CoreAdapter {
   urls: string[] = [];
   runtime?: Runtime;
   cancel?: () => void;
+  private resumePrompt?: HTMLButtonElement;
   constructor(private host: HTMLElement) {}
   async load(game: Game, rom: Uint8Array, save?: Uint8Array) {
     const manifest = consoleById(game.console);
@@ -206,13 +216,60 @@ export class EmulatorAdapter implements CoreAdapter {
     this.host.replaceChildren(frame);
     await ready;
     frame.contentWindow?.focus();
+    this.syncResumePrompt();
   }
   private get core() {
     if (!this.runtime) throw Error("Core is not ready");
     return this.runtime;
   }
+  private audioContexts(): AudioContext[] {
+    const context = this.runtime?.Module?.AL?.currentCtx;
+    return [
+      ...new Set(
+        [
+          context?.audioCtx,
+          ...(context?.sources || []).map((s) => s.gain?.context),
+        ].filter((c): c is AudioContext => !!c),
+      ),
+    ];
+  }
+  isPaused() {
+    return (
+      !!this.runtime?.paused ||
+      this.audioContexts().some((c) => c.state === "suspended")
+    );
+  }
+  syncResumePrompt() {
+    const suspended = this.audioContexts().some((c) => c.state === "suspended");
+    if (!suspended) {
+      this.resumePrompt?.remove();
+      this.resumePrompt = undefined;
+      return;
+    }
+    if (this.resumePrompt || !this.frame?.contentDocument) return;
+    const button = this.frame.contentDocument.createElement("button");
+    button.textContent = "Click to start / resume game";
+    button.style.cssText =
+      "position:fixed;inset:40% 15% auto;z-index:2147483647;padding:18px;background:#c4a0f2;color:#0e0c12;border:0;border-radius:8px;font:18px sans-serif;cursor:pointer";
+    button.onclick = () => this.pause(false);
+    this.frame.contentDocument.body.append(button);
+    this.resumePrompt = button;
+  }
   pause(paused: boolean) {
-    paused ? this.core.pause() : this.core.play();
+    // dontUpdate preserves our hidden upstream buttons.
+    if (paused) this.core.pause(true);
+    else {
+      // Resume audio directly in the click handler, including in restricted embeds.
+      for (const context of this.audioContexts()) {
+        if (context.state === "suspended")
+          void context
+            .resume()
+            .then(() => this.syncResumePrompt())
+            .catch(() => this.syncResumePrompt());
+      }
+      this.core.play(true);
+    }
+    this.syncResumePrompt();
   }
   reset() {
     this.core.gameManager.restart();
@@ -270,8 +327,10 @@ export class EmulatorAdapter implements CoreAdapter {
     this.cancel?.();
     this.cancel = undefined;
     try {
-      this.runtime?.pause();
+      this.runtime?.pause(true);
     } catch {}
+    this.resumePrompt?.remove();
+    this.resumePrompt = undefined;
     this.frame?.remove();
     this.runtime = undefined;
     for (const url of this.urls) URL.revokeObjectURL(url);

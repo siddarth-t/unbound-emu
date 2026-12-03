@@ -92,6 +92,12 @@ const keyboard = new KeyboardInput(() =>
       }
     : undefined,
 );
+function syncPauseState() {
+  if (!adapter?.runtime) return;
+  paused = adapter.isPaused();
+  $("pause").textContent = paused ? "Resume" : "Pause";
+  adapter.syncResumePrompt();
+}
 function applyAudio() {
   if (adapter?.runtime)
     adapter.volume(
@@ -181,7 +187,7 @@ $("settingsDialog").addEventListener("close", () => {
   ) {
     paused = false;
     adapter.pause(false);
-    $("pause").textContent = "Pause";
+    syncPauseState();
     adapter.frame?.contentWindow?.focus();
   }
   resumeAfterSettings = undefined;
@@ -347,6 +353,7 @@ async function launch(game: Game) {
     keyboard.attach(adapter.frame?.contentWindow);
     applySettings(true);
     lastBackup = performance.now();
+    syncPauseState();
     notice("");
   } catch (e) {
     keyboard.detach();
@@ -437,10 +444,10 @@ $("home").onclick = (e) => {
 };
 $("pause").onclick = handle(async () => {
   requireGame();
-  paused = !paused;
+  const shouldPause = !adapter!.isPaused();
   keyboard.release();
-  adapter!.pause(paused);
-  $("pause").textContent = paused ? "Resume" : "Pause";
+  adapter!.pause(shouldPause);
+  syncPauseState();
   await flush();
 });
 $("reset").onclick = handle(async () => {
@@ -576,6 +583,7 @@ setInterval(() => {
   if (active && adapter?.runtime) {
     const now = performance.now();
     const elapsed = Math.max(0.001, (now - lastTick) / 1000);
+    syncPauseState();
     if (!paused) active.playtime += (now - lastTick) / 1000;
     lastTick = now;
     const frames = adapter.frames();
