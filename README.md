@@ -31,3 +31,5 @@ Global defaults and per-game overrides, including keyboard mappings and a fast-f
 Status and limitations: [docs/progress.md](docs/progress.md). Architecture and integration: [docs/architecture.md](docs/architecture.md). Licensing: [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
 
 This is an initial implementation, not a claim of compatibility with the commercial games in the project brief.
+
+Planned console expansion: [console roadmap](docs/console-roadmap.md).
