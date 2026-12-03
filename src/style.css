@@ -26,6 +26,11 @@ input {
   color: inherit;
   padding: 0.65rem 0.9rem;
 }
+input[type="range"] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
 button {
   cursor: pointer;
 }
