@@ -7,7 +7,7 @@ Validated on December 3, 2026. This is the first functional local platform miles
 - GBA and DS adapters using locally hosted, hash-pinned EmulatorJS 4.2.3 mGBA/DeSmuME binaries.
 - Registry, persistent ROM library, duplicate hashing, header validation, search, favorites, sorting, rename, remove and playtime.
 - Real core graphics, runtime audio path, keyboard/gamepad/touch integration, pause, reset, speed, volume and fullscreen.
-- Cartridge save autosave/export/reimport; three state slots with ROM/core-version checks.
+- Cartridge save autosave/export/reimport; ten state slots (0–9) with ROM/core-version checks.
 - Build-time and browser-generated selective offline HTML from the shared application.
 - Service worker caching, asset integrity enforcement, frame counters, lifecycle cleanup, CI and manual Pages workflow.
 - Architecture, integration guidance, threat model, upstream attribution.

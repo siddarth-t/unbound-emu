@@ -61,7 +61,7 @@ export function remove(game: Game): Promise<void> {
     );
     for (const name of ["games", "roms", "saves"])
       tx.objectStore(name).delete(game.id);
-    for (let slot = 1; slot <= 3; slot++)
+    for (let slot = 0; slot <= 9; slot++)
       tx.objectStore("states").delete(game.id + ":" + slot);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
