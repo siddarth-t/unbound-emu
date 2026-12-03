@@ -34,7 +34,14 @@ function program(base, nds = false) {
     emit(0xe3a0102a);
     emit(0xe5c01000);
   }
-  emit(0xeafffffe);
+  if (!nds) {
+    const inputLoop = words.length;
+    ldr(0, 0x04000130);
+    emit(0xe1d010b0);
+    ldr(2, 0x0e000001);
+    emit(0xe5c21000);
+    emit(0xea000000 | ((inputLoop - words.length - 2) & 0xffffff));
+  } else emit(0xeafffffe);
   for (const [i, reg, lit] of fix) {
     const target = words.length + lit;
     words[i] = (0xe59f0000 | (reg << 12) | ((target - i - 2) * 4)) >>> 0;

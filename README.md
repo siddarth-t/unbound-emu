@@ -26,6 +26,8 @@ Exports are written into dist/. The application also exports selected consoles t
 
 Cartridge saves and emulator states are separate. Back up cartridge saves before clearing browser storage. Save states are tied to the ROM SHA-256 and core version.
 
+Global defaults and per-game overrides, including keyboard mappings and a fast-forward slider/toggle, are available in Settings. See [settings and references](docs/settings.md). Settings and saves stay in this browser profile; HTML export does not synchronize them between devices.
+
 Status and limitations: [docs/progress.md](docs/progress.md). Architecture and integration: [docs/architecture.md](docs/architecture.md). Licensing: [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
 
 This is an initial implementation, not a claim of compatibility with the commercial games in the project brief.

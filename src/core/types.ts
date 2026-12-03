@@ -8,6 +8,7 @@ export interface ConsoleManifest {
   screens: { width: number; height: number }[];
   bios: string;
   controls: string;
+  buttons: { id: string; label: string; input: number; key: string }[];
   version: string;
   standalone: boolean;
   capabilities: { states: boolean; touch: boolean; debug: boolean };

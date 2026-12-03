@@ -241,3 +241,136 @@ button[aria-pressed="true"] {
   object-fit: contain;
   display: block;
 }
+
+.speed-control {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid #3d3549;
+  border-radius: 4px;
+}
+.speed-control input[type="range"] {
+  width: 140px;
+}
+.speed-control output {
+  min-width: 2.4rem;
+}
+.switch input {
+  appearance: none;
+  width: 2.5rem;
+  height: 1.4rem;
+  border-radius: 1rem;
+  padding: 0;
+  background: #3c3446;
+  position: relative;
+  cursor: pointer;
+}
+.switch input::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: #c9c0d5;
+  transition: transform 0.15s;
+}
+.switch input:checked {
+  background: #8d5cbd;
+  border-color: #c4a0f2;
+}
+.switch input:checked::before {
+  transform: translateX(1.05rem);
+  background: #fff;
+}
+.switch input:focus-visible {
+  outline: 2px solid #d2adff;
+  outline-offset: 3px;
+}
+.settings-dialog {
+  width: min(760px, 94vw);
+  max-width: 760px;
+  max-height: 88vh;
+  padding: 1.5rem;
+}
+.settings-dialog .heading {
+  margin-bottom: 0.4rem;
+}
+.settings-dialog h2 {
+  margin: 0;
+}
+#settingsScope {
+  margin: 0.3rem 0;
+  overflow-wrap: anywhere;
+}
+#settingsTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  border-bottom: 1px solid #3d3549;
+  padding: 0.7rem 0;
+  position: sticky;
+  top: -1.5rem;
+  background: #1b1423;
+  z-index: 1;
+}
+.setting-row {
+  padding: 1rem 0;
+  border-bottom: 1px solid #302938;
+}
+.setting-row > label {
+  font-weight: 600;
+}
+.setting-row p {
+  margin: 0.35rem 0;
+}
+.setting-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-top: 0.65rem;
+  flex-wrap: wrap;
+}
+.setting-controls input[type="range"] {
+  flex: 1;
+  min-width: 140px;
+  max-width: 300px;
+}
+.setting-controls select {
+  max-width: 100%;
+}
+.setting-controls input[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.setting-controls button {
+  min-width: 110px;
+}
+.setting-controls output {
+  min-width: 3rem;
+}
+.inherit-setting {
+  margin-left: auto;
+  color: #bcb0c8;
+  font-size: 0.85rem;
+}
+.settings-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  position: sticky;
+  bottom: -1.5rem;
+  background: #1b1423;
+  padding: 1rem 0 0.2rem;
+}
+#settingsError {
+  color: #e1bcff;
+  line-height: 1.5;
+}
+input:disabled,
+select:disabled {
+  opacity: 0.55;
+}

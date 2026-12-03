@@ -2,12 +2,16 @@ import type { Game } from "./core/types";
 let db: IDBDatabase;
 export async function openStorage() {
   db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const r = indexedDB.open("unboundemu", 1);
+    const r = indexedDB.open("unboundemu", 2);
     r.onupgradeneeded = () => {
-      for (const name of ["games", "roms", "saves", "states"])
-        r.result.createObjectStore(name);
+      for (const name of ["games", "roms", "saves", "states", "settings"])
+        if (!r.result.objectStoreNames.contains(name))
+          r.result.createObjectStore(name);
     };
-    r.onsuccess = () => resolve(r.result);
+    r.onsuccess = () => {
+      r.result.onversionchange = () => r.result.close();
+      resolve(r.result);
+    };
     r.onerror = () => reject(r.error);
     r.onblocked = () =>
       reject(Error("Close other UnboundEMU tabs to open storage."));
@@ -56,11 +60,12 @@ export function importGame(game: Game, rom: Uint8Array): Promise<void> {
 export function remove(game: Game): Promise<void> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(
-      ["games", "roms", "saves", "states"],
+      ["games", "roms", "saves", "states", "settings"],
       "readwrite",
     );
     for (const name of ["games", "roms", "saves"])
       tx.objectStore(name).delete(game.id);
+    tx.objectStore("settings").delete("game:" + game.id);
     for (let slot = 0; slot <= 9; slot++)
       tx.objectStore("states").delete(game.id + ":" + slot);
     tx.oncomplete = () => resolve();

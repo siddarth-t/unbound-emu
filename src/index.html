@@ -11,7 +11,8 @@
     <header>
       <a href="#" id="home">UnboundEMU</a><span class="tag">LOCAL LIBRARY</span>
       <div class="spacer"></div>
-      <button id="settings">Export HTML</button
+      <button id="appSettings" disabled>Settings</button
+      ><button id="settings">Export HTML</button
       ><button id="import" class="primary">Import games</button
       ><input id="roms" type="file" accept=".gba,.nds" multiple hidden />
     </header>
@@ -56,21 +57,32 @@
             <p id="system" class="eyebrow"></p>
             <h1 id="title"></h1>
           </div>
-          <button id="exit">Back to library</button>
+          <div class="toolbar">
+            <button id="gameSettings">Game settings</button
+            ><button id="exit">Back to library</button>
+          </div>
         </div>
         <div id="screen"></div>
         <div class="toolbar">
           <button id="pause">Pause</button><button id="reset">Restart</button
-          ><button id="fullscreen">Fullscreen</button
-          ><label
-            >Speed
-            <select id="speed">
-              <option>1</option>
-              <option>2</option>
-              <option>4</option>
-              <option>8</option>
-            </select></label
-          ><label
+          ><button id="fullscreen">Fullscreen</button>
+          <div class="speed-control">
+            <label class="switch"
+              ><input id="speedToggle" type="checkbox" role="switch" /><span
+                >Fast-forward</span
+              ></label
+            ><label for="speed">Multiplier</label
+            ><input
+              id="speed"
+              type="range"
+              min="1"
+              max="8"
+              step=".5"
+              value="2"
+            /><output id="speedValue" for="speed">2×</output
+            ><span id="speedStatus" class="muted">Off · 1×</span>
+          </div>
+          <label
             >Volume
             <input
               id="volume"
@@ -110,7 +122,7 @@
           />
         </div>
         <p id="controls" class="muted"></p>
-        <details>
+        <details id="performancePanel">
           <summary>Performance and core information</summary>
           <pre id="stats"></pre>
           <p>
@@ -120,6 +132,23 @@
         </details>
       </section>
     </main>
+    <dialog id="settingsDialog" class="settings-dialog">
+      <div class="heading">
+        <div>
+          <h2 id="settingsTitle">Settings</h2>
+          <p id="settingsScope" class="muted"></p>
+        </div>
+        <button id="closeSettings" aria-label="Close settings">Close</button>
+      </div>
+      <p id="settingsHelp" class="muted"></p>
+      <nav id="settingsTabs" aria-label="Settings sections"></nav>
+      <div id="settingsFields"></div>
+      <p id="settingsError" role="status" aria-live="polite"></p>
+      <div class="settings-actions">
+        <button id="restoreSettings">Restore defaults</button
+        ><button id="saveSettings" class="primary">Save settings</button>
+      </div>
+    </dialog>
     <dialog id="exportDialog">
       <h2>Export HTML</h2>
       <p>Portable offline application · v0.1.0</p>

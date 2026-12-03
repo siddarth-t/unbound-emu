@@ -14,9 +14,9 @@ Validated on December 3, 2026. This is the first functional local platform miles
 
 ## Verified
 
-Six unit tests and TypeScript checks pass. Original ARM framebuffer test programs boot and render expected output in both cores. The GBA probe writes SRAM; the DS probe initializes video but does not exercise game-level save SPI.
+Eight unit tests and TypeScript checks pass. Original ARM framebuffer test programs boot and render expected output in both cores. The GBA probe writes SRAM; the DS probe initializes video but does not exercise game-level save SPI.
 
-Headless Chrome 158.0.8127.89, Edge 158.0.4370.45 and Playwright Firefox 142.0.1 pass web, combined offline, GBA-only offline and DS-only offline checks. Each checks boot/frame progression, state save/load, cartridge-save export/reimport and library persistence. This verifies save transport, not every game's save semantics.
+Headless Chrome 158.0.8127.89, Edge 158.0.4370.45 and Playwright Firefox 142.0.1 pass web, combined offline, GBA-only offline and DS-only offline checks. Each checks boot/frame progression, state save/load and library persistence. Cartridge-save export/reimport is tested with the GBA SRAM probe; the DS video probe does not generate cartridge saves. This verifies save transport, not every game's save semantics.
 
 Offline files make zero HTTP(S) requests; tests also reject external script/style elements. Both full and selective exports include license texts. Screenshots in screenshots/ show original framebuffer probes, not commercial gameplay.
 
@@ -35,15 +35,13 @@ Raw browser results are in validation/. Timing fields include test interactions 
 
 ## Export sizes
 
-- Combined: 7317955 bytes.
-- GBA only: 4191695 bytes.
-- DS only: 4502970 bytes.
+Combined settings build: 7,358,848 bytes. Selective export size depends on the selected core.
 
 ## Remaining work
 
 All commercial games in the brief remain untested, including Pokémon Unbound, Ultimate Fusion, SoulSilver and Black/Black 2. Audio quality, interactive input accuracy, gamepad hardware, touchscreen accuracy, long-duration saving and performance need real gameplay testing.
 
-Advanced CPU/register/memory debugging is not exposed by the selected runtime and is explicitly unavailable. Artwork, full metadata editing/import/export, patches, automatic state recovery, expanded preferences and additional library sections remain future work. No additional console has been implemented.
+Advanced CPU/register/memory debugging is not exposed by the selected runtime and is explicitly unavailable. Full metadata editing/import/export, patches, automatic state recovery and additional library sections remain future work. No additional console has been implemented.
 
 Google Sites requires an authorized target for embedding validation. Browser storage denial currently gives a clear error; a temporary-memory gameplay fallback is not implemented. Storage exhaustion, crash injection and interrupted-download recovery require more testing.
 
@@ -58,3 +56,13 @@ The preview server had been stopped after testing, leaving an open tab unable to
 ## Library images
 
 Game cards support locally stored PNG/JPEG/WebP covers, resized to at most 480 by 360 pixels. When a game has no cover, returning to the library captures a real core screenshot. Custom covers are preserved. Verified automatic capture, custom upload and persistence after reload in Edge. No online artwork service or ROM upload is involved.
+
+## Settings and CI
+
+Added global defaults and per-game overrides for gameplay, audio, display, saves and keyboard mapping. Fast-forward uses a 1–8× slider and switch, with Space as the remappable default toggle. DS screen layout applies to the live core. Settings persist locally and the same UI is included in standalone HTML. See settings.md for upstream references and scope.
+
+Browser checks cover settings inheritance/persistence/isolation, iframe hotkeys, offline settings, live DS layout, IndexedDB v1-to-v2 preservation and real GBA keypad remapping/release. The DS probe does not exercise cartridge saving; acceptance checks verify its state round-trip and reserve cartridge-save checks for the GBA SRAM probe.
+
+The five initial GitHub checks failed when ubuntu-latest selected Ubuntu 26.04, unsupported by pinned Playwright 1.56.1. CI now uses Ubuntu 24.04. Browser installation failed before browser tests ran; builds and unit tests had passed.
+
+The first run on the supported runner then exposed an uncaught optional wake-lock permission rejection. The iframe now handles only that specific permission denial; unrelated errors remain visible. Local Edge and pinned Chromium checks cover web and offline exports.

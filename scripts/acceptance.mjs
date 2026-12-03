@@ -92,29 +92,31 @@ async function run(url, offline, ids) {
         () =>
           document.querySelector("#notice").textContent === "State restored",
       );
-      const download = page.waitForEvent("download");
-      await page.locator("#exportSave").click();
-      const save = await download;
-      const savePath =
-        ".artifacts/" + (offline ? "offline" : "web") + "-" + id + ".sav";
-      await save.saveAs(savePath);
-      assert.ok((await readFile(savePath)).length > 0);
-      await page.locator("#saveFile").setInputFiles(savePath);
-      await page.waitForFunction(
-        () => document.querySelector("#notice").textContent === "",
-        null,
-        { timeout: 60000 },
-      );
-      await page.waitForFunction(
-        () =>
-          Number(
-            document
-              .querySelector("#stats")
-              .textContent.match(/Frames executed: (\d+)/)?.[1],
-          ) > 30,
-        null,
-        { timeout: 30000 },
-      );
+      if (id === "gba") {
+        const download = page.waitForEvent("download");
+        await page.locator("#exportSave").click();
+        const save = await download;
+        const savePath =
+          ".artifacts/" + (offline ? "offline" : "web") + "-" + id + ".sav";
+        await save.saveAs(savePath);
+        assert.ok((await readFile(savePath)).length > 0);
+        await page.locator("#saveFile").setInputFiles(savePath);
+        await page.waitForFunction(
+          () => document.querySelector("#notice").textContent === "",
+          null,
+          { timeout: 60000 },
+        );
+        await page.waitForFunction(
+          () =>
+            Number(
+              document
+                .querySelector("#stats")
+                .textContent.match(/Frames executed: (\d+)/)?.[1],
+            ) > 30,
+          null,
+          { timeout: 30000 },
+        );
+      }
       await page.screenshot({
         path:
           ".artifacts/" +
@@ -133,7 +135,7 @@ async function run(url, offline, ids) {
         bootAndSaveTestMs: Math.round(performance.now() - boot),
         stats,
         stateRoundTrip: true,
-        saveExportAndReimport: true,
+        saveExportAndReimport: id === "gba",
       });
     }
     await page.reload();

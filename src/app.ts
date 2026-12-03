@@ -1,3 +1,13 @@
+import { SettingsPanel } from "./settings-panel";
+import { KeyboardInput } from "./input";
+import {
+  effectiveSettings,
+  cleanSettings,
+  bindingConflicts,
+  keyLabel,
+  type SettingValues,
+  type SettingValue,
+} from "./settings";
 import { makeCover } from "./cover";
 import { consoles, consoleById } from "./registry";
 import type { Game } from "./core/types";
@@ -54,6 +64,129 @@ input("coverFile").onchange = handle(async () => {
   render();
   notice("Cover saved.");
 });
+const settingsPanel = new SettingsPanel();
+let globalSettings: SettingValues = {};
+let gameSettings: SettingValues = {};
+let currentSettings = effectiveSettings({});
+let speedEnabled = false;
+let lastBackup = 0;
+let resumeAfterSettings: string | undefined;
+const keyboard = new KeyboardInput(() =>
+  active && adapter?.runtime
+    ? {
+        console: active.console,
+        settings: currentSettings,
+        paused,
+        input: (button, down) => adapter?.input(button, down),
+        hotkey: (action) => {
+          if (action === "hotkey.speed") setSpeedEnabled(!speedEnabled);
+          else if (action === "hotkey.pause") $("pause").click();
+          else if (action === "hotkey.save") $("saveState").click();
+          else if (action === "hotkey.load") $("loadState").click();
+          else if (action === "hotkey.mute") {
+            currentSettings.muted = !currentSettings.muted;
+            applyAudio();
+            handle(() => saveGameSetting("muted", currentSettings.muted))();
+          }
+        },
+      }
+    : undefined,
+);
+function applyAudio() {
+  if (adapter?.runtime)
+    adapter.volume(
+      currentSettings.muted || (speedEnabled && currentSettings.muteFast)
+        ? 0
+        : Number(currentSettings.volume),
+    );
+}
+function setSpeedEnabled(enabled: boolean) {
+  speedEnabled = enabled;
+  input("speedToggle").checked = enabled;
+  $("speedStatus").textContent = enabled
+    ? "On · " + currentSettings.speed + "×"
+    : "Off · 1×";
+  if (adapter?.runtime)
+    adapter.speed(enabled ? Number(currentSettings.speed) : 1);
+  applyAudio();
+}
+function applySettings(resetSlot = false) {
+  currentSettings = effectiveSettings(globalSettings, gameSettings);
+  input("speed").value = String(currentSettings.speed);
+  $("speedValue").textContent = currentSettings.speed + "×";
+  input("volume").value = String(currentSettings.volume);
+  if (resetSlot) select("slot").value = String(currentSettings.stateSlot);
+  ($("performancePanel") as HTMLDetailsElement).open = Boolean(
+    currentSettings.showStats,
+  );
+  keyboard.release();
+  if (adapter?.runtime && active) {
+    adapter.touchControls(String(currentSettings.touchControls));
+    if (active.console === "nds")
+      adapter.dsLayout(String(currentSettings.dsLayout));
+    const bindings = consoleById(active.console).buttons.map(
+      (b) =>
+        b.label +
+        ": " +
+        keyLabel(currentSettings["key." + active!.console + "." + b.id]),
+    );
+    $("controls").textContent =
+      bindings.join(" · ") +
+      " · Fast-forward: " +
+      keyLabel(currentSettings["hotkey.speed"]);
+  }
+  setSpeedEnabled(speedEnabled);
+}
+async function saveGameSetting(id: string, value: SettingValue) {
+  if (!active) return;
+  gameSettings = { ...gameSettings, [id]: value };
+  await store.put("settings", "game:" + active.id, gameSettings);
+}
+async function openSettings(game?: Game) {
+  const overrides = game
+    ? cleanSettings(await store.get("settings", "game:" + game.id))
+    : {};
+  if (active && adapter?.runtime && !paused) {
+    resumeAfterSettings = active.id;
+    paused = true;
+    keyboard.release();
+    adapter.pause(true);
+    $("pause").textContent = "Resume";
+    await flush();
+  }
+  settingsPanel.open(game, globalSettings, overrides, async (values) => {
+    if (!game && active) {
+      const conflicts = bindingConflicts(
+        effectiveSettings(values, gameSettings),
+        active.console,
+      );
+      if (conflicts.length) throw Error(conflicts.join(" "));
+    }
+    await store.put("settings", game ? "game:" + game.id : "global", values);
+    if (game) {
+      if (active?.id === game.id) gameSettings = values;
+    } else globalSettings = values;
+    if (!game || active?.id === game.id) applySettings(true);
+    notice(game ? "Game settings saved." : "Global settings saved.");
+  });
+}
+$("appSettings").onclick = handle(() => openSettings());
+$("gameSettings").onclick = handle(() => openSettings(requireGame()));
+$("settingsDialog").addEventListener("close", () => {
+  if (
+    resumeAfterSettings &&
+    active?.id === resumeAfterSettings &&
+    adapter?.runtime &&
+    !document.hidden
+  ) {
+    paused = false;
+    adapter.pause(false);
+    $("pause").textContent = "Pause";
+    adapter.frame?.contentWindow?.focus();
+  }
+  resumeAfterSettings = undefined;
+});
+
 function render() {
   const query = input("search").value.toLowerCase();
   const sort = select("sort").value;
@@ -107,6 +240,7 @@ function render() {
     actions.append(
       play,
       fav,
+      button("Game settings", () => openSettings(game)),
       button("Set cover", () => {
         coverGame = game;
         input("coverFile").click();
@@ -192,6 +326,16 @@ async function launch(game: Game) {
   $("controls").textContent = c.controls;
   notice("Loading " + c.name + " core…");
   try {
+    gameSettings = cleanSettings(
+      await store.get("settings", "game:" + game.id),
+    );
+    currentSettings = effectiveSettings(globalSettings, gameSettings);
+    const conflicts = bindingConflicts(currentSettings, game.console);
+    if (conflicts.length)
+      throw Error(
+        conflicts.join(" ") + " Open Game settings to remap these keys.",
+      );
+    speedEnabled = false;
     const rom = await store.get<Uint8Array>("roms", game.id);
     if (!rom) throw Error("Stored ROM is missing");
     adapter = new EmulatorAdapter($("screen"));
@@ -200,10 +344,12 @@ async function launch(game: Game) {
     await store.put("games", game.id, game);
     lastTick = performance.now();
     previousFrames = adapter.frames();
-    select("speed").value = "1";
-    adapter.volume(Number(input("volume").value));
+    keyboard.attach(adapter.frame?.contentWindow);
+    applySettings(true);
+    lastBackup = performance.now();
     notice("");
   } catch (e) {
+    keyboard.detach();
     adapter?.dispose();
     adapter = undefined;
     active = undefined;
@@ -236,7 +382,7 @@ async function exit() {
   if (loading) throw Error("Wait for core startup to finish.");
   if (active) {
     await flush();
-    if (!active.cover && adapter?.runtime) {
+    if (currentSettings.autoCover && !active.cover && adapter?.runtime) {
       try {
         const cover = await makeCover(await adapter.screenshot());
         await store.put("games", active.id, { ...active, cover });
@@ -245,9 +391,11 @@ async function exit() {
         // A thumbnail failure must not prevent saving or exiting.
       }
     }
+    keyboard.detach();
     adapter?.dispose();
     adapter = undefined;
     active = undefined;
+    gameSettings = {};
   }
   $("player").hidden = true;
   $("library").hidden = false;
@@ -290,6 +438,7 @@ $("home").onclick = (e) => {
 $("pause").onclick = handle(async () => {
   requireGame();
   paused = !paused;
+  keyboard.release();
   adapter!.pause(paused);
   $("pause").textContent = paused ? "Resume" : "Pause";
   await flush();
@@ -300,11 +449,22 @@ $("reset").onclick = handle(async () => {
   adapter!.reset();
 });
 $("fullscreen").onclick = handle(() => $("screen").requestFullscreen());
-select("speed").onchange = handle(() =>
-  adapter?.speed(Number(select("speed").value)),
+input("speed").oninput = () => {
+  currentSettings.speed = Number(input("speed").value);
+  $("speedValue").textContent = currentSettings.speed + "×";
+  setSpeedEnabled(speedEnabled);
+};
+input("speed").onchange = handle(() =>
+  saveGameSetting("speed", Number(input("speed").value)),
 );
-input("volume").oninput = handle(() =>
-  adapter?.volume(Number(input("volume").value)),
+input("speedToggle").onchange = () =>
+  setSpeedEnabled(input("speedToggle").checked);
+input("volume").oninput = () => {
+  currentSettings.volume = Number(input("volume").value);
+  applyAudio();
+};
+input("volume").onchange = handle(() =>
+  saveGameSetting("volume", Number(input("volume").value)),
 );
 $("saveState").onclick = handle(async () => {
   const game = requireGame();
@@ -351,6 +511,7 @@ input("saveFile").onchange = handle(async () => {
   validateSave(bytes);
   if (!confirm("Replace the cartridge save and restart this game?")) return;
   await flush();
+  keyboard.detach();
   adapter!.dispose();
   adapter = undefined;
   active = undefined;
@@ -427,12 +588,27 @@ setInterval(() => {
     previousFrames = frames;
   }
 }, 1000);
-setInterval(handle(flush), 5000);
+setInterval(
+  handle(async () => {
+    if (
+      !active ||
+      performance.now() - lastBackup <
+        Number(currentSettings.saveInterval) * 1000
+    )
+      return;
+    await flush();
+    lastBackup = performance.now();
+  }),
+  1000,
+);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && adapter?.runtime) {
-    paused = true;
-    adapter.pause(true);
-    $("pause").textContent = "Resume";
+    keyboard.release();
+    if (currentSettings.pauseHidden) {
+      paused = true;
+      adapter.pause(true);
+      $("pause").textContent = "Resume";
+    }
     handle(flush)();
   }
 });
@@ -445,6 +621,9 @@ window.addEventListener("beforeunload", (e) => {
 store
   .openStorage()
   .then(async () => {
+    globalSettings = cleanSettings(await store.get("settings", "global"));
+    applySettings(true);
+    ($("appSettings") as HTMLButtonElement).disabled = false;
     games = await store.list();
     render();
   })

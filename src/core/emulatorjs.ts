@@ -4,6 +4,9 @@ import { getLock, forCores, assetBytes } from "../assets";
 interface Runtime {
   gameManager: {
     getSaveFile(): Uint8Array | null;
+    simulateInput(player: number, button: number, value: number): void;
+    getCoreOptions(): string;
+    setVariable(name: string, value: string): void;
     getState(): Uint8Array;
     screenshot(): Promise<Uint8Array>;
     loadState(d: Uint8Array): void;
@@ -15,6 +18,7 @@ interface Runtime {
     toggleFastForward(n: number): void;
     functions: { getFrameNum(): number };
   };
+  toggleVirtualGamepad(enabled: boolean): void;
   pause(): void;
   play(): void;
   setVolume(n: number): void;
@@ -71,6 +75,16 @@ export class EmulatorAdapter implements CoreAdapter {
             config: unknown,
           ) => Runtime & { on(name: string, cb: () => void): void };
         };
+        // Upstream may request an optional screen wake lock without catching denial.
+        // Restricted embeds and headless browsers can refuse it; gameplay still works.
+        w.addEventListener("unhandledrejection", (event) => {
+          const reason = event.reason;
+          if (
+            reason?.name === "NotAllowedError" &&
+            /wake[ -]?lock/i.test(reason.message)
+          )
+            event.preventDefault();
+        });
         const getGamepads = w.navigator.getGamepads?.bind(w.navigator);
         Object.defineProperty(w.navigator, "getGamepads", {
           value: () => {
@@ -133,11 +147,19 @@ export class EmulatorAdapter implements CoreAdapter {
               threads: false,
               disableDatabases: true,
               disableLocalStorage: true,
-              defaultOptions: { saveInterval: 0 },
+              defaultOptions: {
+                "save-save-interval": 0,
+                fastForward: "disabled",
+              },
               volume: 0.7,
               backgroundColor: "#08060b",
               color: "#b784ed",
               buttonOpts: {
+                settings: { visible: false },
+                gamepad: { visible: false },
+                mute: { visible: false },
+                unmute: { visible: false },
+                volumeSlider: { visible: false },
                 playPause: { visible: false },
                 play: { visible: false },
                 pause: { visible: false },
@@ -225,6 +247,21 @@ export class EmulatorAdapter implements CoreAdapter {
     } finally {
       clearTimeout(timer);
     }
+  }
+  input(button: number, down: boolean) {
+    this.core.gameManager.simulateInput(0, button, down ? 1 : 0);
+  }
+  touchControls(mode: string) {
+    const touch =
+      navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches;
+    this.core.toggleVirtualGamepad(mode === "on" || (mode === "auto" && touch));
+  }
+  dsLayout(value: string) {
+    if (
+      !this.core.gameManager.getCoreOptions().includes("desmume_screens_layout")
+    )
+      throw Error("This DS core does not expose screen layout controls.");
+    this.core.gameManager.setVariable("desmume_screens_layout", value);
   }
   frames() {
     return this.core.gameManager.functions.getFrameNum();
