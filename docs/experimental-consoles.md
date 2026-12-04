@@ -91,3 +91,9 @@ GameCube RVZ is now accepted with Zstandard compression or no compression. The p
 The importer checks the signature, compatible version, compressed/logical sizes, GameCube disc type, compression mode, block size and metadata bounds. Supported block sizes are 32 KiB–32 MiB under the format's alignment rules. Bzip2, LZMA and LZMA2 RVZ files are rejected with instructions to use Zstd/uncompressed RVZ or ISO/GCM. Wii RVZ is not supported. Compressed files can still require substantial working memory and CPU.
 
 The original disc fixture is packaged into RVZ using the layout documented in Dolphin's docs/WiaAndRvz.md, with correct header hashes, Zstd-compressed metadata and data blocks. The uncompressed variant is also tested. Run scripts/gamecube-disc-test.mjs --rvz, optionally with --offline. Tests verified boot, DVD reads, and changed output when the separate pixel-data file changes. This does not establish compatibility with all commercial RVZ images or performance on school devices.
+
+### Large disc memory ceiling
+
+The patched Gecko build raises its WASM memory ceiling from 512 MiB to 2 GiB while retaining 128 MiB initial memory. The old ceiling caused a 1 GiB RVZ buffer to trap in wasm-bindgen allocation before the Rust entry point or panic hook ran. The larger ceiling permits growth on demand; it does not guarantee sufficient browser memory or game compatibility.
+
+scripts/gamecube-memory-test.mjs is an opt-in allocation regression using the original RVZ probe padded to 32 MiB and 1 GiB. It requires several GiB of free system memory and checks that both buffers reach engine startup. No commercial game data is included.
