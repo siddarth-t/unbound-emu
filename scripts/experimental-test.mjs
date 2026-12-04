@@ -78,6 +78,20 @@ try {
     const n = await f.evaluate(() => unbound.frames);
     await p.waitForTimeout(300);
     assert.equal(await f.evaluate(() => unbound.frames), n);
+    const shaderLog = await f.evaluate(() => {
+      const gl = document.querySelector("canvas").getContext("webgl2");
+      const shader = gl.createShader(gl.FRAGMENT_SHADER);
+      gl.shaderSource(
+        shader,
+        "#version 300 es\nthis is deliberately invalid GLSL",
+      );
+      gl.compileShader(shader);
+      gl.deleteShader(shader);
+      unbound.fail("Shader diagnostic test");
+      return unbound.shaderError;
+    });
+    assert.ok(shaderLog && shaderLog.length > 0);
+    assert.ok((await f.locator("#status").textContent()).includes(shaderLog));
     await p.locator("#exit").click();
     await p.waitForFunction(() => !document.querySelector("#screen iframe"));
     assert.equal(p.frames().length, 1);

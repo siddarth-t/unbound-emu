@@ -64,10 +64,16 @@ export class ExperimentalAdapter {
           core,
           paused: false,
           frames: 0,
+          logs: [],
           started: () => finish(),
         };
         w.unbound.fail = (message: string) => {
+          const detail =
+            w.unbound.shaderError || w.unbound.logs.slice(-8).join("\n");
+          if (detail) message += "\n" + detail;
           w.unbound.paused = true;
+          d.getElementById("status")!.style.cssText =
+            "white-space:pre-wrap;max-height:35%;overflow:auto;pointer-events:auto";
           d.getElementById("status")!.textContent =
             "Engine stopped: " + message + ". Exit and try another game.";
           finish(Error(message));
@@ -83,6 +89,15 @@ export class ExperimentalAdapter {
         script.textContent = `
 const u = window.unbound;
 const status = document.getElementById('status');
+const log = message => { u.logs.push(String(message).slice(0,4096)); if(u.logs.length>40)u.logs.shift(); };
+if(u.core === 'panda3ds' && window.WebGL2RenderingContext) {
+  const proto=WebGL2RenderingContext.prototype, compile=proto.compileShader;
+  proto.compileShader=function(shader) {
+    compile.call(this,shader);
+    if(!this.getShaderParameter(shader,this.COMPILE_STATUS)) {u.shaderError=this.getShaderInfoLog(shader)||'Shader compilation failed without a driver log';log(u.shaderError);}
+  };
+}
+
 try {
 if(u.core === 'gecko') {
   const style=document.createElement('style');style.textContent='canvas{width:100vw;height:100vh}';document.head.append(style);
@@ -100,7 +115,7 @@ if(u.core === 'gecko') {
   }, 100);
 } else {
   const canvas = document.createElement('canvas'); canvas.id='gl'; canvas.width=400; canvas.height=480; canvas.tabIndex=0; document.body.append(canvas);
-  const M = window.Module = { noInitialRun:true, locateFile:()=>u.wasm, print:()=>{}, printErr:message=>console.warn(message), onAbort:message=>u.fail(String(message)), onRuntimeInitialized:()=>{
+  const M = window.Module = { noInitialRun:true, locateFile:()=>u.wasm, print:log, printErr:message=>{log(message);console.warn(message)}, onAbort:message=>u.fail(String(message)), onRuntimeInitialized:()=>{
     try {
       // This pinned build exports miniaudio's notification with C++ linkage,
       // while its WebAudio unlock handler calls the plain C name.
