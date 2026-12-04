@@ -428,7 +428,11 @@ select:disabled {
   color: #fff;
   border: 1px solid #bd86ef;
   font-size: 0.85rem;
-  padding: 6px 10px;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  display: grid;
+  place-items: center;
 }
 .art:hover .remove-cover,
 .art:focus-within .remove-cover {
@@ -459,7 +463,8 @@ select:disabled {
 .card-actions > button:nth-child(n + 5) {
   grid-column: span 2;
 }
-.card-actions svg {
+.card-actions svg,
+.remove-cover svg {
   width: 22px;
   height: 22px;
 }
@@ -469,4 +474,18 @@ select:disabled {
 }
 .remove-cover {
   letter-spacing: normal;
+}
+
+.keymap-sections {
+  flex: 0 0 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid #3d3549;
+  margin-top: 6px;
+}
+.keymap-sections button {
+  padding: 8px;
+  font-size: 0.9rem;
 }

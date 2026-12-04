@@ -1,3 +1,4 @@
+import { consoles } from "./registry";
 import {
   definitions,
   effectiveSettings,
@@ -15,6 +16,7 @@ export class SettingsPanel {
   private draft: SettingValues = {};
   private pendingKey?: string;
   private section = "Gameplay";
+  private keySection = "shared";
   private busy = false;
   private apply?: (values: SettingValues) => Promise<void>;
   constructor() {
@@ -37,6 +39,7 @@ export class SettingsPanel {
     apply: (values: SettingValues) => Promise<void>,
   ) {
     this.game = game;
+    this.keySection = game?.console || "shared";
     this.global = global;
     this.draft = { ...(game ? overrides : global) };
     this.apply = apply;
@@ -78,6 +81,37 @@ export class SettingsPanel {
       };
       tabs.append(b);
     }
+    if (this.section === "Keymapping") {
+      const sections = document.createElement("nav");
+      sections.className = "keymap-sections";
+      sections.setAttribute("aria-label", "Keymapping sections");
+      const groups = [
+        { id: "shared", name: "Shared shortcuts" },
+        ...consoles.filter((c) => !this.game || c.id === this.game.console),
+      ];
+      for (const group of groups) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = group.name;
+        button.setAttribute(
+          "aria-pressed",
+          String(this.keySection === group.id),
+        );
+        button.onclick = () => {
+          this.keySection = group.id;
+          this.pendingKey = undefined;
+          this.render();
+          dialog.scrollTop = 0;
+          document
+            .querySelector<HTMLButtonElement>(
+              ".keymap-sections button[aria-pressed=true]",
+            )
+            ?.focus();
+        };
+        sections.append(button);
+      }
+      tabs.append(sections);
+    }
     const content = document.getElementById("settingsFields")!;
     content.replaceChildren();
     const values = this.game
@@ -86,6 +120,8 @@ export class SettingsPanel {
     for (const def of definitions.filter(
       (d) =>
         d.section === this.section &&
+        (this.section !== "Keymapping" ||
+          (d.console || "shared") === this.keySection) &&
         (!this.game || !d.console || d.console === this.game.console),
     ))
       content.append(this.row(def, values));

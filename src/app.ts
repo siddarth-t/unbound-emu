@@ -242,14 +242,18 @@ function render() {
       image.src = game.cover;
       image.alt = game.title + " cover";
       image.loading = "lazy";
-      const removeCover = button("Remove image", async () => {
-        const updated = { ...game, cover: undefined, coverDismissed: true };
-        await store.put("games", game.id, updated);
-        Object.assign(game, updated);
-        notice("Image removed.");
-        render();
-      });
-      removeCover.className = "remove-cover";
+      const removeCover = iconButton(
+        "Remove image",
+        "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7",
+        async () => {
+          const updated = { ...game, cover: undefined, coverDismissed: true };
+          await store.put("games", game.id, updated);
+          Object.assign(game, updated);
+          notice("Image removed.");
+          render();
+        },
+      );
+      removeCover.className = "card-icon remove-cover";
       removeCover.setAttribute("aria-label", "Remove image for " + game.title);
       art.append(image, removeCover);
     } else {

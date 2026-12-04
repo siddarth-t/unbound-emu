@@ -61,6 +61,9 @@ try {
   await setRange("setting-speed", 5);
   await p.getByRole("button", { name: "Keymapping", exact: true }).click();
   await p
+    .getByRole("button", { name: "Shared shortcuts", exact: true })
+    .click();
+  await p
     .getByRole("checkbox", {
       name: "Use global: Toggle fast-forward",
       exact: true,
