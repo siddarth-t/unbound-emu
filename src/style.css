@@ -414,3 +414,59 @@ input:disabled,
 select:disabled {
   opacity: 0.55;
 }
+
+.art {
+  position: relative;
+}
+.remove-cover {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  opacity: 0;
+  pointer-events: none;
+  background: #140c20;
+  color: #fff;
+  border: 1px solid #bd86ef;
+  font-size: 0.85rem;
+  padding: 6px 10px;
+}
+.art:hover .remove-cover,
+.art:focus-within .remove-cover {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .remove-cover {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.card .card-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+.card-actions > button {
+  min-width: 0;
+  padding: 10px 4px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.card-actions > button:nth-child(n + 5) {
+  grid-column: span 2;
+}
+.card-actions svg {
+  width: 22px;
+  height: 22px;
+}
+.card-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+.remove-cover {
+  letter-spacing: normal;
+}

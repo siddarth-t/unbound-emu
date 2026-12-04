@@ -25,6 +25,7 @@ export interface Game {
   genre: string;
   year: string;
   cover?: string;
+  coverDismissed?: boolean;
 }
 export interface CoreAdapter {
   load(game: Game, rom: Uint8Array, save?: Uint8Array): Promise<void>;

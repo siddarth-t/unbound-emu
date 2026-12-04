@@ -53,6 +53,25 @@ function button(text: string, action: () => unknown) {
   b.onclick = handle(action);
   return b;
 }
+function iconButton(label: string, path: string, action: () => unknown) {
+  const control = button("", action);
+  control.className = "card-icon";
+  control.title = label;
+  control.setAttribute("aria-label", label);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.8");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  const shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  shape.setAttribute("d", path);
+  svg.append(shape);
+  control.append(svg);
+  return control;
+}
 input("coverFile").onchange = handle(async () => {
   const file = input("coverFile").files?.[0];
   const game = coverGame;
@@ -60,8 +79,9 @@ input("coverFile").onchange = handle(async () => {
   coverGame = undefined;
   if (!file || !game || !games.some((g) => g.id === game.id)) return;
   const cover = await makeCover(file);
-  await store.put("games", game.id, { ...game, cover });
+  await store.put("games", game.id, { ...game, cover, coverDismissed: false });
   game.cover = cover;
+  game.coverDismissed = false;
   render();
   notice("Cover saved.");
 });
@@ -222,7 +242,16 @@ function render() {
       image.src = game.cover;
       image.alt = game.title + " cover";
       image.loading = "lazy";
-      art.append(image);
+      const removeCover = button("Remove image", async () => {
+        const updated = { ...game, cover: undefined, coverDismissed: true };
+        await store.put("games", game.id, updated);
+        Object.assign(game, updated);
+        notice("Image removed.");
+        render();
+      });
+      removeCover.className = "remove-cover";
+      removeCover.setAttribute("aria-label", "Remove image for " + game.title);
+      art.append(image, removeCover);
     } else {
       art.textContent = game.console.toUpperCase();
     }
@@ -235,8 +264,8 @@ function render() {
       Math.floor(game.playtime / 60) +
       " min";
     const actions = document.createElement("div");
-    actions.className = "toolbar";
-    const play = button("Play", () => launch(game));
+    actions.className = "toolbar card-actions";
+    const play = iconButton("Play", "M8 5v14l11-7z", () => launch(game));
     play.className = "primary";
     const fav = button(game.favorite ? "★" : "☆", async () => {
       game.favorite = !game.favorite;
@@ -244,14 +273,23 @@ function render() {
       render();
     });
     fav.setAttribute("aria-label", "Favorite " + game.title);
+    fav.title = game.favorite ? "Remove from favorites" : "Add to favorites";
+    fav.setAttribute("aria-pressed", String(game.favorite));
+    fav.className = "card-icon";
     actions.append(
       play,
       fav,
-      button("Game settings", () => openSettings(game)),
-      button("Set cover", () => {
-        coverGame = game;
-        input("coverFile").click();
-      }),
+      iconButton("Game settings", "M4 7h16M4 17h16M8 4v6M16 14v6", () =>
+        openSettings(game),
+      ),
+      iconButton(
+        "Set cover",
+        "M3 3h18v18H3zM3 16l6-6 4 4 3-3 5 5M16 7h.01",
+        () => {
+          coverGame = game;
+          input("coverFile").click();
+        },
+      ),
       button("Rename", async () => {
         const title = prompt("Game title", game.title)?.trim();
         if (title) {
@@ -394,7 +432,12 @@ async function exit() {
     adapter?.pause(true);
     paused = true;
     await flush();
-    if (currentSettings.autoCover && !active.cover && adapter?.runtime) {
+    if (
+      currentSettings.autoCover &&
+      !active.cover &&
+      !active.coverDismissed &&
+      adapter?.runtime
+    ) {
       try {
         const cover = await makeCover(await adapter.screenshot());
         await store.put("games", active.id, { ...active, cover });
