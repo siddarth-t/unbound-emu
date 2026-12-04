@@ -21,4 +21,4 @@ The N64 core uses WebGL2 by default and can be substantially more demanding than
 
 ## Experimental GameCube and 3DS
 
-Both are in the main library with high-resource-use badges and optional single-HTML engine packaging. 3DS accepts decrypted 3DS/CCI/CXI and 3DSX; its test still has black video. GameCube accepts DOL executables and raw ISO/GCM discs with the locally rebuilt engine. Original test discs verify independent file reads; commercial compatibility is untested. Persistent saves, audio controls and fast-forward are unavailable. See [experimental setup and limitations](experimental-consoles.md).
+Both are in the main library with high-resource-use badges and optional single-HTML engine packaging. 3DS accepts decrypted 3DS/CCI/CXI and 3DSX; its test still has black video. GameCube accepts DOL executables and raw ISO/GCM discs and RVZ (Zstd/uncompressed) with the locally rebuilt engine. Original test discs verify independent file reads; commercial compatibility is untested. Persistent saves, audio controls and fast-forward are unavailable. See [experimental setup and limitations](experimental-consoles.md).

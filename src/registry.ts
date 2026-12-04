@@ -156,7 +156,7 @@ export const consoles: ConsoleManifest[] = [
     id: "gamecube",
     name: "Nintendo GameCube",
     core: "gecko",
-    extensions: ["dol", "iso", "gcm"],
+    extensions: ["dol", "iso", "gcm", "rvz"],
     maxBytes: 1459978240,
     buttons: [
       { id: "button0", label: "Stick up", key: "ArrowUp", input: 0 },
@@ -179,7 +179,7 @@ export const consoles: ConsoleManifest[] = [
     screens: [{ width: 400, height: 480 }],
     bios: "Experimental engine; no proprietary firmware included",
     controls:
-      "Experimental ISO/GCM discs and DOL executables. Large discs can require several GiB of memory. No persistent saves or audio.",
+      "Experimental ISO/GCM, RVZ (Zstd/uncompressed), and DOL. Large discs can require several GiB of memory. No persistent saves or audio.",
     version: "experimental-1",
     standalone: true,
     experimental: true,

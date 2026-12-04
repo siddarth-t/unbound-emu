@@ -1,3 +1,4 @@
+import { rvzProbe } from "../scripts/rvz-probe.mjs";
 import { gamecubeDiscProbe } from "../scripts/gamecube-disc-probe.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -101,5 +102,28 @@ test("GameCube discs validate executable, apploader and filesystem bounds", () =
     const bad = Buffer.from(disc);
     bad.writeUInt32BE(value, offset);
     assert.throws(() => identify("bad.iso", bad));
+  }
+});
+
+test("RVZ accepts supported GameCube headers and rejects unsupported/corrupt metadata", () => {
+  for (const compressed of [true, false]) {
+    const rvz = rvzProbe(gamecubeDiscProbe(), compressed);
+    assert.equal(identify("probe.rvz", rvz).id, "gamecube");
+    for (const [at, value] of [
+      [0, 0],
+      [8, 0x02000000],
+      [0x48, 2],
+      [0x4c, 3],
+      [0x54, 0],
+      [0xfc, 0xffffffff],
+      [0x108, 0xffffffff],
+    ]) {
+      const bad = Buffer.from(rvz);
+      bad.writeUInt32BE(value, at);
+      assert.throws(() => identify("bad.rvz", bad));
+    }
+    assert.throws(() =>
+      identify("truncated.rvz", rvz.subarray(0, rvz.length - 1)),
+    );
   }
 });

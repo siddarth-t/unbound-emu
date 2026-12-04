@@ -67,3 +67,63 @@ export function validateGameCubeDisc(bytes: Uint8Array) {
     } else throw Error("Invalid disc entry type");
   }
 }
+
+export function validateGameCubeRvz(bytes: Uint8Array) {
+  if (bytes.length < 0x124) throw Error("Truncated RVZ header");
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const w = (n: number) => v.getUint32(n);
+  const wide = (n: number) => {
+    const x = v.getBigUint64(n);
+    if (x > BigInt(Number.MAX_SAFE_INTEGER)) throw Error("Invalid RVZ offset");
+    return Number(x);
+  };
+  if (w(0) !== 0x52565a01) throw Error("Invalid RVZ signature");
+  if (w(8) > 0x01000000) throw Error("Unsupported RVZ compatibility version");
+  const headerSize = w(12),
+    isoSize = wide(0x24);
+  if (
+    headerSize < 0xdc ||
+    headerSize > 65536 ||
+    0x48 + headerSize > bytes.length ||
+    wide(0x2c) !== bytes.length
+  )
+    throw Error("Invalid RVZ header/file size");
+  if (isoSize < 0x4440 || isoSize > 1459978240)
+    throw Error("RVZ expanded disc size is outside GameCube limits");
+  if (
+    w(0x48) !== 1 ||
+    w(0x74) !== 0xc2339f3d ||
+    w(0x70) === 0x5d1c9ea3 ||
+    w(0xd8) !== 0
+  )
+    throw Error("Only GameCube RVZ discs are supported, not Wii");
+  const compression = w(0x4c),
+    chunk = w(0x54);
+  if (![0, 5].includes(compression))
+    throw Error(
+      "This RVZ compression is unsupported. Use Zstandard (Zstd) or uncompressed RVZ, or ISO/GCM.",
+    );
+  if (
+    chunk < 32768 ||
+    chunk > 32 * 1024 * 1024 ||
+    (chunk < 2097152 ? (chunk & (chunk - 1)) !== 0 : chunk % 2097152 !== 0)
+  )
+    throw Error("Unsupported RVZ block size (32 KiB–32 MiB)");
+  for (const [countAt, offsetAt, sizeAt, entrySize] of [
+    [0xfc, 0x100, 0x108, 24],
+    [0x10c, 0x110, 0x118, 12],
+  ]) {
+    const count = w(countAt),
+      offset = wide(offsetAt),
+      size = w(sizeAt);
+    if (
+      !count ||
+      count > 65536 ||
+      !size ||
+      offset < 0x48 + headerSize ||
+      offset + size > bytes.length ||
+      (compression === 0 && size !== count * entrySize)
+    )
+      throw Error("Invalid RVZ metadata bounds");
+  }
+}

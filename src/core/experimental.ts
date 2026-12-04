@@ -125,7 +125,7 @@ if(u.core === 'gecko') {
   u.rom = null; // The rebuilt engine owns its disc bytes; release the JS copy.
   const ready = setInterval(() => {
     const canvas = document.querySelector('canvas');
-    if(canvas) { clearInterval(ready); canvas.tabIndex=0; canvas.focus(); status.textContent='Experimental GameCube · ISO/GCM/DOL · No saves or audio'; u.started(); }
+    if(canvas) { clearInterval(ready); canvas.tabIndex=0; canvas.focus(); status.textContent='Experimental GameCube · ISO/GCM/RVZ/DOL · No saves or audio'; u.started(); }
   }, 100);
 } else {
   const canvas = document.createElement('canvas'); canvas.id='gl'; canvas.width=400; canvas.height=480; canvas.tabIndex=0; document.body.append(canvas);

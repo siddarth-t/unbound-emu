@@ -2,10 +2,10 @@
 
 These consoles now share the UnboundEMU library and per-game keymapping. Cards, player and export choices show **Experimental · High resource use**. Engines load only when selected. The normal four-console export stays available; experimental cores are unchecked by default in Export HTML.
 
-| Console           | Engine             | Accepted files                  | Observed result                                                                                                                    |
-| ----------------- | ------------------ | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Nintendo 3DS      | Panda3DS WASM port | .3dsx, decrypted .3ds/.cci/.cxi | Homebrew loads and advances 120+ ticks; output remains black. Gameplay is not verified.                                            |
-| Nintendo GameCube | Gecko              | .dol, raw GameCube .iso/.gcm    | An original test disc boots and reads a separate pixel-data file through the emulated DVD drive. Commercial games remain untested. |
+| Console           | Engine             | Accepted files                                 | Observed result                                                                                                                    |
+| ----------------- | ------------------ | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Nintendo 3DS      | Panda3DS WASM port | .3dsx, decrypted .3ds/.cci/.cxi                | Homebrew loads and advances 120+ ticks; output remains black. Gameplay is not verified.                                            |
+| Nintendo GameCube | Gecko              | .dol, raw GameCube .iso/.gcm, .rvz (Zstd/none) | An original test disc boots and reads a separate pixel-data file through the emulated DVD drive. Commercial games remain untested. |
 
 Both use separate iframe runtimes, ordinary ArrayBuffer memory and no cross-origin isolation requirement. A combined HTML with all six engines is approximately 42 MiB. It includes engines, not games. Imported games remain in the local browser database. Actual Google Sites paste limits, school-device policies and Chromebook performance have not been validated. Two nested iframes do not bypass hosting restrictions; these particular engine builds avoid the SharedArrayBuffer requirement instead.
 
@@ -68,7 +68,7 @@ wasm-bindgen --target web --out-dir pkg --out-name gecko_web target/wasm32-unkno
 
 The prepare command now requires this local Gecko build and does not fetch the old DOL-only public binary. experiments/integrated-engines.lock.json records tested artifact hashes. The earlier public-build provenance paragraph documents the initial experiment only.
 
-Raw ISO/GCM imports validate magic, apploader and executable bounds, FST names/directories and file bounds before calling WASM. Wii, RVZ, archives and oversized files remain unsupported. The maximum accepted file size is 1,459,978,240 bytes; this permits full-size GameCube images but does not establish that a particular browser has sufficient memory. Expect several GiB of working memory and possible quota/allocation failures on constrained devices.
+Raw ISO/GCM imports validate magic, apploader and executable bounds, FST names/directories and file bounds before calling WASM. Wii, archives and oversized files remain unsupported. RVZ support is described below. The maximum accepted file size is 1,459,978,240 bytes; this permits full-size GameCube images but does not establish that a particular browser has sufficient memory. Expect several GiB of working memory and possible quota/allocation failures on constrained devices.
 
 scripts/gamecube-disc-probe.mjs constructs an original miniature disc, including an original apploader and a separate pixel-data file. scripts/gamecube-disc-test.mjs tests ISO and GCM imports and verifies red/blue output changes to green when only that file changes. Both hosted and --offline integrated tests passed. These are disc I/O tests, not evidence of commercial-game compatibility, game-level saves or acceptable speed.
 
@@ -83,3 +83,11 @@ Game settings > Display > 3DS shader compatibility mode disables GPU vertex acce
 Back to library cancels startup immediately, including asset download and a stalled core. Each launch has a generation guard; completion/failure from a cancelled launch cannot change the new player's state. Both engine adapters abort pending asset requests and ignore callbacks after disposal. scripts/startup-cancel-test.mjs covers a delayed N64 asset fetch, a deliberately stalled WASM initialization, library return and a subsequent successful GBA launch; the stalled initialization test also runs from the offline export.
 
 The latest reported 3DS failure was a WebGL context-loss event in the browser embedded inside the desktop app. A preceding shader query reported no driver log; that query predates the reset. The updated display distinguishes the context-loss event from the earlier query. This establishes a graphics reset, not its root cause. The same Mario sequence has not been independently tested in regular Chrome/Edge or on the Chromebook.
+
+## RVZ support
+
+GameCube RVZ is now accepted with Zstandard compression or no compression. The patched browser crate enables the image crate's rvz feature and routes .rvz files through the mounted-disc loader. The patch includes the matching Cargo.lock change, so the documented --locked rebuild remains reproducible. Compressed chunks are decoded on demand; the app does not convert the entire RVZ into an ISO first.
+
+The importer checks the signature, compatible version, compressed/logical sizes, GameCube disc type, compression mode, block size and metadata bounds. Supported block sizes are 32 KiB–32 MiB under the format's alignment rules. Bzip2, LZMA and LZMA2 RVZ files are rejected with instructions to use Zstd/uncompressed RVZ or ISO/GCM. Wii RVZ is not supported. Compressed files can still require substantial working memory and CPU.
+
+The original disc fixture is packaged into RVZ using the layout documented in Dolphin's docs/WiaAndRvz.md, with correct header hashes, Zstd-compressed metadata and data blocks. The uncompressed variant is also tested. Run scripts/gamecube-disc-test.mjs --rvz, optionally with --offline. Tests verified boot, DVD reads, and changed output when the separate pixel-data file changes. This does not establish compatibility with all commercial RVZ images or performance on school devices.

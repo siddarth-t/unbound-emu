@@ -1,4 +1,4 @@
-import { validateGameCubeDisc } from "./core/disc";
+import { validateGameCubeDisc, validateGameCubeRvz } from "./core/disc";
 import { consoles, consoleById } from "./registry";
 import type { Game } from "./core/types";
 export function identify(name: string, bytes: Uint8Array) {
@@ -6,7 +6,7 @@ export function identify(name: string, bytes: Uint8Array) {
   const c = consoles.find((c) => c.extensions.includes(ext || ""));
   if (!c)
     throw Error(
-      "Import a supported cartridge, decrypted 3DS file, or GameCube .dol executable. GameCube ISO/GCM discs are experimental.",
+      "Import a supported cartridge, decrypted 3DS file, or GameCube .dol executable. GameCube ISO/GCM/RVZ discs are experimental.",
     );
   if (bytes.length < c.screens.length * 192 || bytes.length > c.maxBytes)
     throw Error("ROM size is outside supported limits.");
@@ -56,7 +56,8 @@ export function identify(name: string, bytes: Uint8Array) {
         "Invalid 3DS header. Use decrypted 3DS/CCI/CXI or 3DSX homebrew.",
       );
   }
-  if (c.id === "gamecube" && ext !== "dol") validateGameCubeDisc(bytes);
+  if (c.id === "gamecube" && ext === "rvz") validateGameCubeRvz(bytes);
+  else if (c.id === "gamecube" && ext !== "dol") validateGameCubeDisc(bytes);
   if (c.id === "gamecube" && ext === "dol") {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     let sections = 0;

@@ -1,5 +1,5 @@
 {
-  "description": "Tested local Panda3DS build and Gecko with experiments/gecko-disc.patch; see docs/experimental-consoles.md.",
+  "description": "Tested local Panda3DS build and Gecko with experiments/gecko-disc.patch (ISO/GCM/RVZ); see docs/experimental-consoles.md.",
   "assets": [
     {
       "path": "cores/panda3ds-loader.js",
@@ -22,8 +22,8 @@
     {
       "path": "cores/gecko-wasm.data",
       "url": "local Gecko disc-enabled build",
-      "bytes": 13042540,
-      "sha256": "60b7cdf752661d7a2ccf757b4f530dd5aa6583e105a4c9a898ed3b6d032438a7"
+      "bytes": 13308335,
+      "sha256": "caa8c2171acf10c2ec4f15553c925a7599ada471720d39b0bdf6a4133d4c9aa5"
     }
   ]
 }

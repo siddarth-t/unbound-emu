@@ -1,3 +1,4 @@
+import { rvzProbe } from "./rvz-probe.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { gamecubeDiscProbe } from "./gamecube-disc-probe.mjs";
@@ -18,26 +19,29 @@ try {
   );
   if (process.argv.includes("--offline")) await page.context().setOffline(true);
   for (const green of [false, true]) {
-    const bytes = gamecubeDiscProbe(),
-      name = green ? "green.gcm" : "red-blue.iso";
+    let bytes = gamecubeDiscProbe();
+    const name = process.argv.includes("--rvz")
+      ? green
+        ? "green.rvz"
+        : "red-blue.rvz"
+      : green
+        ? "green.gcm"
+        : "red-blue.iso";
     if (green)
       for (let i = 0x20000; i < bytes.length; i += 4)
         bytes.writeUInt32BE(0x91229136, i);
-    await page
-      .locator("#roms")
-      .setInputFiles({
-        name,
-        mimeType: "application/octet-stream",
-        buffer: bytes,
-      });
-    const card = page
-      .locator(".card")
-      .filter({
-        has: page.getByRole("heading", {
-          name: name.split(".")[0],
-          exact: true,
-        }),
-      });
+    if (process.argv.includes("--rvz")) bytes = rvzProbe(bytes, !green);
+    await page.locator("#roms").setInputFiles({
+      name,
+      mimeType: "application/octet-stream",
+      buffer: bytes,
+    });
+    const card = page.locator(".card").filter({
+      has: page.getByRole("heading", {
+        name: name.split(".")[0],
+        exact: true,
+      }),
+    });
     await card.getByRole("button", { name: "Play", exact: true }).click();
     await page.waitForFunction(
       () =>
@@ -74,7 +78,9 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    "PASS ISO/GCM import, disc boot and separate file reads with changed pixel data" +
+    "PASS " +
+      (process.argv.includes("--rvz") ? "RVZ Zstd/uncompressed" : "ISO/GCM") +
+      " import, disc boot and separate file reads with changed pixel data" +
       (process.argv.includes("--offline") ? " offline" : ""),
   );
 } finally {

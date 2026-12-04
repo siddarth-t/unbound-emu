@@ -1,20 +1,34 @@
+diff --git a/crates/web/Cargo.lock b/crates/web/Cargo.lock
+index 7424c2c..f02e9af 100644
+--- a/crates/web/Cargo.lock
++++ b/crates/web/Cargo.lock
+@@ -1250,2 +1250,3 @@ dependencies = [
+  "zip",
++ "zstd",
+ ]
+diff --git a/crates/web/Cargo.toml b/crates/web/Cargo.toml
+index ee61bb4..e506f0a 100644
+--- a/crates/web/Cargo.toml
++++ b/crates/web/Cargo.toml
+@@ -13,3 +13,3 @@ debug = ["dep:dbglib", "dep:egui-phosphor"]
+ gecko = { path = "../gecko", default-features = false }
+-image = { path = "../image", default-features = false }
++image = { path = "../image", default-features = false, features = ["rvz"] }
+ backend-wgpu = { path = "../backend-wgpu" }
 diff --git a/crates/web/src/lib.rs b/crates/web/src/lib.rs
-index 6085a00..6b51b69 100644
+index 6085a00..a9ba227 100644
 --- a/crates/web/src/lib.rs
 +++ b/crates/web/src/lib.rs
-@@ -573,14 +573,18 @@ impl ApplicationHandler for App {
- }
- 
+@@ -575,3 +575,3 @@ impl ApplicationHandler for App {
  #[wasm_bindgen]
 -pub fn start_emulator(rom_data: &[u8], filename: String, dsp_irom: Option<Vec<u8>>) {
 +pub fn start_emulator(rom_data: Vec<u8>, filename: String, dsp_irom: Option<Vec<u8>>) {
      console_error_panic_hook::set_once();
- 
-     let name = filename.to_lowercase();
+@@ -580,5 +580,9 @@ pub fn start_emulator(rom_data: &[u8], filename: String, dsp_irom: Option<Vec<u8
      let mut emulator = if name.ends_with(".bin") || name.ends_with(".ipl") {
 -        GameCube::with_ipl(rom_data, false)
 +        GameCube::with_ipl(&rom_data, false)
-+    } else if name.ends_with(".iso") || name.ends_with(".gcm") {
++    } else if name.ends_with(".iso") || name.ends_with(".gcm") || name.ends_with(".rvz") {
 +        let disc = image::load_dvd(rom_data);
 +        assert!(disc.header().is_gc(), "Only GameCube disc images are supported");
 +        GameCube::with_ipl_hle(disc)
@@ -22,5 +36,3 @@ index 6085a00..6b51b69 100644
 -        let dol = Dol::parse(rom_data.to_vec());
 +        let dol = Dol::parse(rom_data);
          GameCube::with_image(&dol)
-     };
- 
