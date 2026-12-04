@@ -50,7 +50,7 @@ export async function assetBytes(asset: Asset, signal?: AbortSignal) {
   let bytes: Uint8Array;
   const embedded = window.UNBOUND_BUNDLE?.assets[asset.path];
   if (embedded) {
-    bytes = Uint8Array.from(atob(embedded), (c) => c.charCodeAt(0));
+    bytes = decodeBase64(embedded);
   } else {
     const r = await fetch("./vendor/" + asset.path, { signal });
     if (!r.ok) throw Error("Missing local emulator asset: " + asset.path);
@@ -66,4 +66,28 @@ export function base64(bytes: Uint8Array) {
   for (let i = 0; i < bytes.length; i += 32768)
     result += String.fromCharCode(...bytes.subarray(i, i + 32768));
   return btoa(result);
+}
+
+// Avoid the iterable conversion's large temporary array on older browsers.
+export function decodeBase64(encoded: string): Uint8Array<ArrayBuffer> {
+  const native = (
+    Uint8Array as typeof Uint8Array & {
+      fromBase64?: (s: string) => Uint8Array<ArrayBuffer>;
+    }
+  ).fromBase64;
+  if (native) return native.call(Uint8Array, encoded);
+  const binary = atob(encoded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+// Blob already snapshots its input; avoid a redundant full-buffer clone first.
+export function byteBuffer(bytes: Uint8Array): ArrayBuffer {
+  if (
+    bytes.buffer instanceof ArrayBuffer &&
+    bytes.byteOffset === 0 &&
+    bytes.byteLength === bytes.buffer.byteLength
+  )
+    return bytes.buffer;
+  return new Uint8Array(bytes).buffer;
 }

@@ -1,5 +1,5 @@
 import type { Game } from "./types";
-import { assetBytes, getLock } from "../assets";
+import { assetBytes, getLock, byteBuffer } from "../assets";
 import { consoleById } from "../registry";
 
 // Experimental engines expose fewer features than EmulatorJS. Unsupported
@@ -25,7 +25,7 @@ export class ExperimentalAdapter {
           "Experimental engine files are missing. Run scripts/prepare-experimental.mjs and rebuild, or use an export containing this console.",
         );
       const url = URL.createObjectURL(
-        new Blob([new Uint8Array(await assetBytes(asset, this.abort.signal))], {
+        new Blob([byteBuffer(await assetBytes(asset, this.abort.signal))], {
           type: mime,
         }),
       );
