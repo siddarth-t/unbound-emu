@@ -81,7 +81,11 @@ export class ExperimentalAdapter {
             ? "The graphics context reset after the earlier shader check."
             : w.unbound.shaderError || w.unbound.logs.slice(-8).join("\n");
           if (detail) message += "\n" + detail;
-          else message += "\nNo shader/compiler log was captured.";
+          else
+            message +=
+              core === "gecko"
+                ? "\nGameCube engine trapped without a detailed diagnostic. Large images may exceed available memory."
+                : "\nNo shader/compiler log was captured.";
           w.unbound.paused = true;
           d.getElementById("status")!.style.cssText =
             "white-space:pre-wrap;max-height:35%;overflow:auto;pointer-events:auto";
@@ -113,6 +117,12 @@ if(u.core === 'panda3ds' && window.WebGL2RenderingContext) {
 
 try {
 if(u.core === 'gecko') {
+  // Rust panic hooks report the actual cause through console.error before
+  // WebAssembly raises the otherwise uninformative unreachable trap.
+  for (const level of ['error','warn']) {
+    const original=console[level].bind(console);
+    console[level]=(...args)=>{log(args.map(value=>String(value)).join(' '));original(...args);};
+  }
   const style=document.createElement('style');style.textContent='canvas{width:100vw;height:100vh}';document.head.append(style);
   const raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = callback => raf(function tick(time) {
