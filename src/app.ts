@@ -35,6 +35,7 @@ let adapter: EmulatorAdapter | ExperimentalAdapter | undefined;
 let favoriteOnly = false;
 let paused = false;
 let loading = false;
+let launchSequence = 0;
 let pendingSave: Promise<void> | undefined;
 let lastTick = 0;
 let previousFrames = 0;
@@ -372,6 +373,10 @@ async function importFiles(files: FileList | File[]) {
 async function launch(game: Game) {
   if (loading) return;
   await exit();
+  if (loading) return;
+  const sequence = ++launchSequence;
+  const cancelled = () => sequence !== launchSequence;
+  let instance: EmulatorAdapter | ExperimentalAdapter | undefined;
   loading = true;
   active = game;
   $("stats").textContent = "";
@@ -407,9 +412,9 @@ async function launch(game: Game) {
   $("controls").textContent = c.controls;
   notice("Loading " + c.name + " core…");
   try {
-    gameSettings = cleanSettings(
-      await store.get("settings", "game:" + game.id),
-    );
+    const overrides = await store.get("settings", "game:" + game.id);
+    if (cancelled()) return;
+    gameSettings = cleanSettings(overrides);
     currentSettings = effectiveSettings(globalSettings, gameSettings);
     const conflicts = bindingConflicts(currentSettings, game.console);
     if (conflicts.length)
@@ -418,16 +423,25 @@ async function launch(game: Game) {
       );
     speedEnabled = false;
     const rom = await store.get<Uint8Array>("roms", game.id);
+    if (cancelled()) return;
     if (!rom) throw Error("Stored ROM is missing");
-    adapter = c.experimental
+    const saved = await store.get<Uint8Array>("saves", game.id);
+    if (cancelled()) return;
+    instance = c.experimental
       ? new ExperimentalAdapter(
           $("screen"),
           Boolean(currentSettings.softwareVertex),
         )
       : new EmulatorAdapter($("screen"));
-    await adapter.load(game, rom, await store.get("saves", game.id));
+    adapter = instance;
+    await instance.load(game, rom, saved);
+    if (cancelled()) {
+      instance.dispose();
+      return;
+    }
     game.lastPlayed = Date.now();
     await store.put("games", game.id, game);
+    if (cancelled()) return;
     lastTick = performance.now();
     previousFrames = adapter.frames();
     keyboard.attach(adapter.frame?.contentWindow);
@@ -440,6 +454,10 @@ async function launch(game: Game) {
         : "",
     );
   } catch (e) {
+    if (cancelled()) {
+      instance?.dispose();
+      return;
+    }
     keyboard.detach();
     adapter?.dispose();
     adapter = undefined;
@@ -448,7 +466,7 @@ async function launch(game: Game) {
     $("library").hidden = false;
     throw e;
   } finally {
-    loading = false;
+    if (!cancelled()) loading = false;
   }
 }
 async function flush() {
@@ -470,7 +488,21 @@ async function flush() {
   }
 }
 async function exit() {
-  if (loading) throw Error("Wait for core startup to finish.");
+  if (loading) {
+    ++launchSequence;
+    loading = false;
+    keyboard.detach();
+    adapter?.dispose();
+    adapter = undefined;
+    active = undefined;
+    gameSettings = {};
+    $("screen").replaceChildren();
+    $("player").hidden = true;
+    $("library").hidden = false;
+    notice("Startup cancelled.");
+    render();
+    return;
+  }
   if (active) {
     keyboard.release();
     adapter?.pause(true);

@@ -77,3 +77,9 @@ scripts/gamecube-disc-probe.mjs constructs an original miniature disc, including
 The user reported Mario 3D Land reaching its title/menu with slow execution and stuttering audio, then failing while attaching a shader. This is user-observed evidence; no commercial ROM was added to the test suite. The latest diagnostic reported failed shader compilation without a driver log. The cause is not yet established. The adapter now reports whether the WebGL context was lost and captures the GL error code when no compiler log is available.
 
 Game settings > Display > 3DS shader compatibility mode disables GPU vertex acceleration through Panda3DS's AccelerateShaders configuration. Exit/reopen to apply it. It can be slower and does not eliminate fragment shaders or guarantee a fix. Automated tests verify the per-game setting reaches the engine configuration and homebrew still starts. Real-game effectiveness remains unverified.
+
+### Startup cancellation
+
+Back to library cancels startup immediately, including asset download and a stalled core. Each launch has a generation guard; completion/failure from a cancelled launch cannot change the new player's state. Both engine adapters abort pending asset requests and ignore callbacks after disposal. scripts/startup-cancel-test.mjs covers a delayed N64 asset fetch, a deliberately stalled WASM initialization, library return and a subsequent successful GBA launch; the stalled initialization test also runs from the offline export.
+
+The latest reported 3DS failure was a WebGL context-loss event in the browser embedded inside the desktop app. A preceding shader query reported no driver log; that query predates the reset. The updated display distinguishes the context-loss event from the earlier query. This establishes a graphics reset, not its root cause. The same Mario sequence has not been independently tested in regular Chrome/Edge or on the Chromebook.

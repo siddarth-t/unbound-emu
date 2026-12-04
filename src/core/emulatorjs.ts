@@ -34,6 +34,7 @@ interface Runtime {
 }
 export class EmulatorAdapter implements CoreAdapter {
   frame?: HTMLIFrameElement;
+  private abort = new AbortController();
   urls: string[] = [];
   runtime?: Runtime;
   cancel?: () => void;
@@ -41,10 +42,12 @@ export class EmulatorAdapter implements CoreAdapter {
   constructor(private host: HTMLElement) {}
   async load(game: Game, rom: Uint8Array, save?: Uint8Array) {
     const manifest = consoleById(game.console);
-    const assets = forCores((await getLock()).assets, [manifest.core]);
+    const assets = forCores((await getLock(this.abort.signal)).assets, [
+      manifest.core,
+    ]);
     const paths: Record<string, string> = {};
     for (const asset of assets) {
-      const bytes = await assetBytes(asset);
+      const bytes = await assetBytes(asset, this.abort.signal);
       const mime = asset.path.endsWith(".js")
         ? "text/javascript"
         : asset.path.endsWith(".css")
@@ -79,6 +82,7 @@ export class EmulatorAdapter implements CoreAdapter {
         reject(Error("Core startup cancelled"));
       };
       frame.onload = () => {
+        if (this.abort.signal.aborted) return;
         const w = frame.contentWindow as Window & {
           EmulatorJS: new (
             el: string,
@@ -117,6 +121,7 @@ export class EmulatorAdapter implements CoreAdapter {
           reject(Error("Runtime failed to load"));
         };
         script.onload = () => {
+          if (this.abort.signal.aborted) return;
           try {
             // Keep upstream downloads inside the verified local asset set.
             const proto = w.EmulatorJS.prototype as unknown as {
@@ -190,6 +195,10 @@ export class EmulatorAdapter implements CoreAdapter {
               },
             });
             e.on("start", () => {
+              if (this.abort.signal.aborted) {
+                e.pause(true);
+                return;
+              }
               try {
                 this.runtime = e;
                 if (save) {
@@ -218,6 +227,7 @@ export class EmulatorAdapter implements CoreAdapter {
     });
     this.host.replaceChildren(frame);
     await ready;
+    this.abort.signal.throwIfAborted();
     frame.contentWindow?.focus();
     this.syncResumePrompt();
   }
@@ -332,6 +342,7 @@ export class EmulatorAdapter implements CoreAdapter {
     return this.core.gameManager.functions.getFrameNum();
   }
   dispose() {
+    this.abort.abort();
     this.cancel?.();
     this.cancel = undefined;
     try {

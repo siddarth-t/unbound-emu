@@ -19,10 +19,11 @@ declare global {
   }
 }
 let lock: Bundle["lock"];
-export async function getLock() {
+export async function getLock(signal?: AbortSignal) {
+  signal?.throwIfAborted();
   return (lock ||=
     window.UNBOUND_BUNDLE?.lock ||
-    (await fetch("./assets.lock.json")
+    (await fetch("./assets.lock.json", { signal })
       .catch(() => {
         throw Error(
           "Cannot reach the emulator files. Start the local preview server, or open the exported standalone HTML.",
@@ -44,18 +45,20 @@ export function forCores(assets: Asset[], cores: string[]) {
       ),
   );
 }
-export async function assetBytes(asset: Asset) {
+export async function assetBytes(asset: Asset, signal?: AbortSignal) {
+  signal?.throwIfAborted();
   let bytes: Uint8Array;
   const embedded = window.UNBOUND_BUNDLE?.assets[asset.path];
   if (embedded) {
     bytes = Uint8Array.from(atob(embedded), (c) => c.charCodeAt(0));
   } else {
-    const r = await fetch("./vendor/" + asset.path);
+    const r = await fetch("./vendor/" + asset.path, { signal });
     if (!r.ok) throw Error("Missing local emulator asset: " + asset.path);
     bytes = new Uint8Array(await r.arrayBuffer());
   }
   if (bytes.length !== asset.bytes || (await hash(bytes)) !== asset.sha256)
     throw Error("Emulator asset failed integrity verification: " + asset.path);
+  signal?.throwIfAborted();
   return bytes;
 }
 export function base64(bytes: Uint8Array) {

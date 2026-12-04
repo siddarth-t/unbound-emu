@@ -6,6 +6,7 @@ import { consoleById } from "../registry";
 // operations fail explicitly; no synthetic save data is ever produced.
 export class ExperimentalAdapter {
   frame?: HTMLIFrameElement;
+  private abort = new AbortController();
   runtime?: { paused: boolean };
   private urls: string[] = [];
   private win?: any;
@@ -16,7 +17,7 @@ export class ExperimentalAdapter {
   ) {}
   async load(game: Game, rom: Uint8Array) {
     const core = consoleById(game.console).core;
-    const assets = (await getLock()).assets;
+    const assets = (await getLock(this.abort.signal)).assets;
     const get = async (suffix: string, mime: string) => {
       const asset = assets.find((a) => a.path === `cores/${core}-${suffix}`);
       if (!asset)
@@ -24,7 +25,9 @@ export class ExperimentalAdapter {
           "Experimental engine files are missing. Run scripts/prepare-experimental.mjs and rebuild, or use an export containing this console.",
         );
       const url = URL.createObjectURL(
-        new Blob([new Uint8Array(await assetBytes(asset))], { type: mime }),
+        new Blob([new Uint8Array(await assetBytes(asset, this.abort.signal))], {
+          type: mime,
+        }),
       );
       this.urls.push(url);
       return url;
@@ -57,6 +60,7 @@ export class ExperimentalAdapter {
       };
       this.cancel = () => finish(Error("Startup cancelled"));
       frame.onload = () => {
+        if (this.abort.signal.aborted) return;
         const w = (this.win = frame.contentWindow as any);
         const d = frame.contentDocument!;
         w.unbound = {
@@ -72,6 +76,7 @@ export class ExperimentalAdapter {
           started: () => finish(),
         };
         w.unbound.fail = (message: string) => {
+          if (this.abort.signal.aborted) return;
           const detail = w.unbound.contextLost
             ? "The graphics context reset after the earlier shader check."
             : w.unbound.shaderError || w.unbound.logs.slice(-8).join("\n");
@@ -162,6 +167,7 @@ if(u.core === 'gecko') {
       };
       this.host.replaceChildren(frame);
     });
+    this.abort.signal.throwIfAborted();
     this.runtime = { paused: false };
   }
   isPaused() {
@@ -239,6 +245,7 @@ if(u.core === 'gecko') {
     );
   }
   dispose() {
+    this.abort.abort();
     this.cancel?.();
     this.pause(true);
     this.frame?.remove();
