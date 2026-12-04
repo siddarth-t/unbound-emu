@@ -21,8 +21,8 @@ The N64 core uses WebGL2 by default and can be substantially more demanding than
 
 ## Requested GameCube and 3DS
 
-GameCube is not added: the official EmulatorJS core catalogue lists Dolphin as unavailable, and the pinned 4.2.3 asset release has no Dolphin core.
+Neither console is in the main library yet, but a separate hosted engine is feasible enough to prototype. A broader investigation found experimental wasm-dolphin and Azahar browser ports outside the pinned EmulatorJS release. The local lab boots 3DS homebrew and a GameCube CPU probe. See [measured results and setup](browser-engine-feasibility.md).
 
-3DS is not added: current upstream Azahar support requires threads, and Azahar is absent from the pinned 4.2.3 release. Threads require SharedArrayBuffer and suitable cross-origin isolation headers. The current single-file export and Google Sites embedding cannot be assumed to provide these. A separate hosted mode would need a runtime upgrade, isolation configuration and testing of existing consoles and saved states before release.
+Both require cross-origin isolation for shared memory. A single properly configured UnboundEMU host can serve the existing app and separate engine paths. The current downloaded HTML/Google Sites embed does not provide the same environment. The lab deliberately keeps upstream player settings and saves separate until adapters and migration rules are tested.
 
 Sources: [EmulatorJS core catalogue](https://emulatorjs.org/docs4devs/cores/), [Azahar requirements](https://emulatorjs.org/docs/systems/azahar/), [threading requirements](https://emulatorjs.org/docs/options/#ejs_threads), [Genesis Plus GX](https://docs.libretro.com/library/genesis_plus_gx/), [Nintendo 64](https://emulatorjs.org/docs/systems/nintendo-64/).

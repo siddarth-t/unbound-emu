@@ -1,0 +1,17 @@
+{
+  "threeDS": {
+    "repository": "https://github.com/DomenicoGonnelli/gaemboy-3ds-web",
+    "buildCommit": "0441d8f3e350160fc8487b6c9205eb61bc64765e",
+    "sourceCommit": "4e7b35f99338ca0f5be579e2819ca40c32b8d70b",
+    "wasm": "gaemboy3ds.wasm",
+    "sha256": "992bcd979e91b667109ca6a50e87d5c4a292437a47f46d320e78af27f2e97820",
+    "license": "GPL-3.0-or-later"
+  },
+  "gamecube": {
+    "repository": "https://github.com/dougchansan/wasm-dolphin",
+    "sourceCommit": "08570dc95cc793688fae58d59678f5c2882bffaf",
+    "wasm": "cores/dolphin/dolphin-core-upstream.wasm",
+    "sha256": "d7395b3a94080f5b7d08a0522f59096007419d117b7b0eb868246429adee6f5c",
+    "license": "GPL-2.0-or-later"
+  }
+}

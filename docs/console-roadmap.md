@@ -64,7 +64,9 @@ Phase exit: multi-file imports, durable saves and selective offline exports must
 
 **3DS (requested), Dreamcast and other demanding platforms:** separate prototypes only, with a suitable maintained browser core, graphics/input support and measured device results before scheduling implementation. A 3DS core appears in current upstream documentation, but is not thereby available in our pinned runtime.
 
-**GameCube (requested)/Wii, PS2, PS3, Xbox/Xbox 360, Wii U, Switch and PS Vita:** outside the committed browser roadmap. Reassess if a practical, compatible browser backend emerges. Do not put disabled placeholders in the app or imply that importing a matching file extension provides emulation.
+**GameCube (requested):** experimental wasm-dolphin is now a credible candidate outside EmulatorJS. The local lab boots an original CPU-only DOL. Rendering, real gameplay, memory cards, input integration and Chromebook feasibility remain unvalidated. **3DS:** the local Azahar lab boots Craftus Reloaded and saves/loads a state. See [browser-engine feasibility](browser-engine-feasibility.md).
+
+**Wii, PS2, PS3, Xbox/Xbox 360, Wii U, Switch and PS Vita:** outside the committed browser roadmap. Do not imply support from matching file extensions.
 
 ## Release checklist for every console
 
@@ -79,4 +81,4 @@ Phase exit: multi-file imports, durable saves and selective offline exports must
 
 ## Recommended next milestone
 
-Validate Genesis/N64 with real games and the target Chromebook, then add **GB/GBC**. Requested GameCube/3DS are blocked as described in [console support](console-support.md); a separately hosted threaded 3DS prototype would require a runtime upgrade and new deployment validation.
+Validate Genesis/N64 with real games and the target Chromebook, then add **GB/GBC**. Continue the isolated 3DS/GameCube engine lab. Keep the four stable cores pinned while testing separate hosted adapters. Google Sites must link to the top-level host unless embedding can independently satisfy isolation requirements.

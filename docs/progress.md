@@ -86,3 +86,9 @@ Added hash-pinned Genesis Plus GX and Mupen64Plus-Next assets, validated cartrid
 Original hardware probes validate real boot/framebuffer output, Genesis A input recorded in SRAM, and N64 A/analog-stick input reflected in framebuffer colors. Browser tests cover slot 9 save/load, save export/reimport, persistent library entries and offline execution without HTTP requests. Genesis writes a recognizable SRAM marker. N64 verifies save-buffer transport, not game-level EEPROM/Flash/controller-pak durability. Commercial games, physical controllers, audio quality and Chromebook performance remain untested for these new cores.
 
 GameCube and 3DS were requested but are not implemented: see console-support.md for the runtime and hosting blockers.
+
+## Hosted engine feasibility lab
+
+A follow-up search found experimental browser engines outside EmulatorJS. On desktop Edge 158, the isolated local host ran Craftus Reloaded (3DS), advanced frames and saved/loaded an upstream state. A generated GameCube DOL ran its CPU loop in wasm-dolphin with advancing ticks and the expected program counter. The GameCube probe uses a null renderer and proves neither graphics nor game compatibility.
+
+The same host can serve the current app and both engine paths. An isolated same-origin iframe retained shared memory; a non-isolated parent lost it even with delegation. No Google Sites deployment or Chromebook measurement was performed. Optional scripts/engine-lab-test.mjs reproduces these checks against the pinned external builds; see browser-engine-feasibility.md. Production imports and saves are unchanged.
