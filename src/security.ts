@@ -5,7 +5,7 @@ export function identify(name: string, bytes: Uint8Array) {
   const c = consoles.find((c) => c.extensions.includes(ext || ""));
   if (!c)
     throw Error(
-      "Import an uncompressed GBA, DS, Genesis (.md/.gen/.bin), or N64 (.z64/.v64/.n64) ROM.",
+      "Import a supported cartridge, decrypted 3DS file, or GameCube .dol executable. ISO/GCM disc images are not supported.",
     );
   if (bytes.length < c.screens.length * 192 || bytes.length > c.maxBytes)
     throw Error("ROM size is outside supported limits.");
@@ -42,6 +42,31 @@ export function identify(name: string, bytes: Uint8Array) {
       ![0x80371240, 0x37804012, 0x40123780].includes(signature)
     )
       throw Error("Invalid Nintendo 64 cartridge header.");
+  }
+  if (c.id === "3ds") {
+    const magic = (offset: number) =>
+      new TextDecoder().decode(bytes.subarray(offset, offset + 4));
+    if (
+      !(ext === "3dsx"
+        ? magic(0) === "3DSX"
+        : ["NCSD", "NCCH"].includes(magic(0x100)))
+    )
+      throw Error(
+        "Invalid 3DS header. Use decrypted 3DS/CCI/CXI or 3DSX homebrew.",
+      );
+  }
+  if (c.id === "gamecube") {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let sections = 0;
+    for (let i = 0; i < 18; i++) {
+      const offset = view.getUint32(i * 4),
+        size = view.getUint32(0x90 + i * 4);
+      if (!size) continue;
+      if (offset < 0x100 || offset + size > bytes.length)
+        throw Error("Invalid DOL section bounds");
+      sections++;
+    }
+    if (!sections) throw Error("DOL has no executable sections");
   }
   return c;
 }

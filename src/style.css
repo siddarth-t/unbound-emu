@@ -489,3 +489,21 @@ select:disabled {
   padding: 8px;
   font-size: 0.9rem;
 }
+
+.experimental-badge {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  right: 6px;
+  padding: 5px;
+  background: #20132e;
+  color: #e5c5ff;
+  font: 12px sans-serif;
+  letter-spacing: normal;
+}
+.experimental-warning {
+  padding: 12px;
+  border: 1px solid #bd86ef;
+  border-radius: 8px;
+  background: #20132e;
+}

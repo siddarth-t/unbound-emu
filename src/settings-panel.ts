@@ -1,4 +1,4 @@
-import { consoles } from "./registry";
+import { consoles, consoleById } from "./registry";
 import {
   definitions,
   effectiveSettings,
@@ -61,6 +61,10 @@ export class SettingsPanel {
     dialog.showModal();
   }
   private render() {
+    const experimental =
+      !!this.game && !!consoleById(this.game.console).experimental;
+    if (experimental && ["Audio", "Saves"].includes(this.section))
+      this.section = "Keymapping";
     const tabs = document.getElementById("settingsTabs")!;
     tabs.replaceChildren();
     for (const section of [
@@ -70,6 +74,7 @@ export class SettingsPanel {
       "Saves",
       "Keymapping",
     ]) {
+      if (experimental && ["Audio", "Saves"].includes(section)) continue;
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = section;
@@ -120,6 +125,9 @@ export class SettingsPanel {
     for (const def of definitions.filter(
       (d) =>
         d.section === this.section &&
+        (!experimental ||
+          !!d.console ||
+          ["pauseHidden", "showStats", "hotkey.pause"].includes(d.id)) &&
         (this.section !== "Keymapping" ||
           (d.console || "shared") === this.keySection) &&
         (!this.game || !d.console || d.console === this.game.console),

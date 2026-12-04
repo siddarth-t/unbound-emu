@@ -20,3 +20,11 @@ Genesis Plus GX: https://github.com/EmulatorJS/Genesis-Plus-GX
 Original project https://github.com/ekeeke/Genesis-Plus-GX. Custom non-commercial license; see licenses/genesis_plus_gx.txt.
 Mupen64Plus-Next: https://github.com/EmulatorJS/mupen64plus-libretro-nx
 Original project https://github.com/libretro/mupen64plus-libretro-nx. See licenses/mupen64plus_next.txt.
+
+Optional experimental engines (not downloaded by normal builds):
+Panda3DS WASM frontend/patches: https://github.com/gagarinyury/panda3ds-webxr
+Copyright its contributors. GPL-3.0-or-later. Original core: https://github.com/wheremyfoodat/Panda3DS
+Gecko: https://github.com/ioncodes/gecko
+Copyright Gecko contributors. GPL-3.0. Published browser build: https://gecko.layle.dev/
+Exact local setup, source revisions, patches and binary pins are documented in docs/experimental-consoles.md in the UnboundEMU source repository https://github.com/siddarth-t/unbound-emu.
+GPL-3.0 full text is included with this export. Preserve upstream dependency notices and provide corresponding source when redistributing covered binaries; binary hashes alone do not establish source correspondence.

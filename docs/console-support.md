@@ -19,10 +19,6 @@ N64: arrows for D-pad; Z/X for A/B; W/A/S/D for analog stick; I/J/K/L for C butt
 
 The N64 core uses WebGL2 by default and can be substantially more demanding than cartridge-era 2D systems. Chromebook performance and commercial-game compatibility have not been measured. Original probes verify both cores render and accept input; N64 cartridge-save testing currently covers buffer export/import only, not real-game save durability.
 
-## Requested GameCube and 3DS
+## Experimental GameCube and 3DS
 
-Neither console is in the main library yet, but a separate hosted engine is feasible enough to prototype. A broader investigation found experimental wasm-dolphin and Azahar browser ports outside the pinned EmulatorJS release. The local lab boots 3DS homebrew and a GameCube CPU probe. See [measured results and setup](browser-engine-feasibility.md).
-
-Both require cross-origin isolation for shared memory. A single properly configured UnboundEMU host can serve the existing app and separate engine paths. The current downloaded HTML/Google Sites embed does not provide the same environment. The lab deliberately keeps upstream player settings and saves separate until adapters and migration rules are tested.
-
-Sources: [EmulatorJS core catalogue](https://emulatorjs.org/docs4devs/cores/), [Azahar requirements](https://emulatorjs.org/docs/systems/azahar/), [threading requirements](https://emulatorjs.org/docs/options/#ejs_threads), [Genesis Plus GX](https://docs.libretro.com/library/genesis_plus_gx/), [Nintendo 64](https://emulatorjs.org/docs/systems/nintendo-64/).
+Both are in the main library with high-resource-use badges and optional single-HTML engine packaging. 3DS accepts decrypted 3DS/CCI/CXI and 3DSX; its test still has black video. GameCube currently accepts DOL executables only, not ISO/GCM discs. Saves, audio and fast-forward are unavailable. See [experimental setup and limitations](experimental-consoles.md).

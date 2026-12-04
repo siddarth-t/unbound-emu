@@ -43,6 +43,10 @@ export class KeyboardInput {
     );
   }
   private down = (event: KeyboardEvent) => {
+    if (
+      (event as KeyboardEvent & { unboundForwarded?: boolean }).unboundForwarded
+    )
+      return;
     const s = this.session();
     if (
       !s ||
@@ -71,6 +75,10 @@ export class KeyboardInput {
     }
   };
   private up = (event: KeyboardEvent) => {
+    if (
+      (event as KeyboardEvent & { unboundForwarded?: boolean }).unboundForwarded
+    )
+      return;
     const s = this.session();
     const button = this.held.get(event.code);
     if (button !== undefined) {

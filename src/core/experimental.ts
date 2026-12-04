@@ -1,0 +1,215 @@
+import type { Game } from "./types";
+import { assetBytes, getLock } from "../assets";
+import { consoleById } from "../registry";
+
+// Experimental engines expose fewer features than EmulatorJS. Unsupported
+// operations fail explicitly; no synthetic save data is ever produced.
+export class ExperimentalAdapter {
+  frame?: HTMLIFrameElement;
+  runtime?: { paused: boolean };
+  private urls: string[] = [];
+  private win?: any;
+  private cancel?: () => void;
+  constructor(private host: HTMLElement) {}
+  async load(game: Game, rom: Uint8Array) {
+    const core = consoleById(game.console).core;
+    const assets = (await getLock()).assets;
+    const get = async (suffix: string, mime: string) => {
+      const asset = assets.find((a) => a.path === `cores/${core}-${suffix}`);
+      if (!asset)
+        throw Error(
+          "Experimental engine files are missing. Run scripts/prepare-experimental.mjs and rebuild, or use an export containing this console.",
+        );
+      const url = URL.createObjectURL(
+        new Blob([new Uint8Array(await assetBytes(asset))], { type: mime }),
+      );
+      this.urls.push(url);
+      return url;
+    };
+    const js = await get("loader.js", "text/javascript");
+    const wasm = await get("wasm.data", "application/wasm");
+    const frame = (this.frame = document.createElement("iframe"));
+    frame.title = game.title + " experimental player";
+    frame.allow = "autoplay; fullscreen; gamepad";
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
+    frame.srcdoc =
+      '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#08060b;color:#e5c5ff;height:100%;font:14px sans-serif}canvas{display:block;max-width:100%;max-height:100%;margin:auto;object-fit:contain}#status{position:absolute;bottom:0;left:0;background:#20132eee;padding:8px;pointer-events:none}</style></head><body><div id="status">Starting experimental engine…</div></body></html>';
+    await new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const timer = setTimeout(
+        () =>
+          finish(
+            Error(
+              "Experimental startup timed out. This device or game may be unsupported.",
+            ),
+          ),
+        60000,
+      );
+      const finish = (error?: Error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        this.cancel = undefined;
+        error ? reject(error) : resolve();
+      };
+      this.cancel = () => finish(Error("Startup cancelled"));
+      frame.onload = () => {
+        const w = (this.win = frame.contentWindow as any);
+        const d = frame.contentDocument!;
+        w.unbound = {
+          rom,
+          filename: game.filename,
+          wasm,
+          js,
+          core,
+          paused: false,
+          frames: 0,
+          started: () => finish(),
+        };
+        w.unbound.fail = (message: string) => {
+          w.unbound.paused = true;
+          d.getElementById("status")!.textContent =
+            "Engine stopped: " + message + ". Exit and try another game.";
+          finish(Error(message));
+        };
+        w.addEventListener("error", (e: ErrorEvent) =>
+          w.unbound.fail(e.message),
+        );
+        w.addEventListener("unhandledrejection", (e: PromiseRejectionEvent) =>
+          w.unbound.fail(String(e.reason)),
+        );
+        const script = d.createElement("script");
+        script.type = "module";
+        script.textContent = `
+const u = window.unbound;
+const status = document.getElementById('status');
+try {
+if(u.core === 'gecko') {
+  const style=document.createElement('style');style.textContent='canvas{width:100vw;height:100vh}';document.head.append(style);
+  const raf = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = callback => raf(function tick(time) {
+    if(u.paused) { raf(tick); return; }
+    u.frames++; callback(time);
+  });
+  const core = await import(u.js);
+  await core.default({module_or_path: u.wasm});
+  core.start_emulator(u.rom, u.filename, undefined);
+  const ready = setInterval(() => {
+    const canvas = document.querySelector('canvas');
+    if(canvas) { clearInterval(ready); canvas.tabIndex=0; canvas.focus(); status.textContent='Experimental GameCube · DOL only · No saves or audio'; u.started(); }
+  }, 100);
+} else {
+  const canvas = document.createElement('canvas'); canvas.id='gl'; canvas.width=400; canvas.height=480; canvas.tabIndex=0; document.body.append(canvas);
+  const M = window.Module = { noInitialRun:true, locateFile:()=>u.wasm, print:()=>{}, printErr:message=>console.warn(message), onAbort:message=>u.fail(String(message)), onRuntimeInitialized:()=>{
+    try {
+      if(!M._web_init(1,400,480)) throw Error('WebGL2 initialization failed');
+      M._web_layout(400,480,0,0.5);
+      const path='/game.'+u.filename.split('.').pop().toLowerCase();
+      M.FS.writeFile(path,u.rom);
+      if(!M.ccall('web_load','number',['string'],[path])) throw Error('Game rejected; use decrypted 3DS files or 3DSX homebrew');
+      u.module=M;
+      const rect=()=>[0,1,2,3].map(i=>M._web_layout_rect(i));
+      const touch=(event,down)=>{ const r=canvas.getBoundingClientRect(),b=rect(),x=(event.clientX-r.left)*400/r.width,y=(event.clientY-r.top)*480/r.height;
+        if(!down) M._web_touch(0,0,0); else if(x>=b[0]&&x<b[0]+b[2]&&y>=b[1]&&y<b[1]+b[3]) M._web_touch(Math.floor((x-b[0])*320/b[2]),Math.floor((y-b[1])*240/b[3]),1); };
+      canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);touch(e,true)};
+      canvas.onpointermove=e=>{if(e.buttons)touch(e,true)};
+      canvas.onpointerup=e=>touch(e,false); canvas.onpointercancel=e=>touch(e,false);
+      const step=()=>{ if(!u.paused) { try {if(!M._web_frame())throw Error('Core stopped');u.frames++;}catch(e){u.fail(String(e));return;} } requestAnimationFrame(step); };
+      requestAnimationFrame(step); canvas.focus(); status.textContent='Experimental 3DS · A blank screen may mean incompatibility · No saves or audio'; u.started();
+    }catch(e){u.fail(String(e));}
+  }};
+  const script=document.createElement('script'); script.src=u.js; script.onerror=()=>u.fail('Cannot load 3DS engine'); document.body.append(script);
+}
+}catch(e){u.fail(String(e));}
+`;
+        d.body.append(script);
+      };
+      this.host.replaceChildren(frame);
+    });
+    this.runtime = { paused: false };
+  }
+  isPaused() {
+    return !!this.win?.unbound?.paused;
+  }
+  pause(value: boolean) {
+    if (this.win?.unbound) this.win.unbound.paused = value;
+  }
+  syncResumePrompt() {}
+  frames() {
+    return this.win?.unbound?.frames || 0;
+  }
+  private held = new Set<number>();
+  input(button: number, down: boolean) {
+    const u = this.win?.unbound;
+    if (!u) return;
+    if (u.core === "panda3ds") {
+      if (button < 65536) u.module?._web_key(button, down ? 1 : 0);
+      else {
+        down ? this.held.add(button) : this.held.delete(button);
+        u.module?._web_circle(
+          (Number(this.held.has(65539)) - Number(this.held.has(65538))) * 156,
+          (Number(this.held.has(65536)) - Number(this.held.has(65537))) * 156,
+        );
+      }
+    } else {
+      const code = [
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowLeft",
+        "ArrowRight",
+        "KeyX",
+        "KeyZ",
+        "KeyC",
+        "KeyV",
+        "Enter",
+        "KeyA",
+        "KeyS",
+        "KeyD",
+        "KeyI",
+        "KeyK",
+        "KeyJ",
+        "KeyL",
+      ][button];
+      const event = new this.win.KeyboardEvent(down ? "keydown" : "keyup", {
+        code,
+        key: code,
+        bubbles: true,
+      });
+      Object.defineProperty(event, "unboundForwarded", { value: true });
+      this.frame?.contentDocument
+        ?.querySelector("canvas")
+        ?.dispatchEvent(event);
+    }
+  }
+  save() {
+    return null;
+  }
+  state(): Uint8Array {
+    throw Error("Experimental engines do not support save states yet");
+  }
+  restore(_data: Uint8Array) {
+    throw Error("Experimental engines do not support save states yet");
+  }
+  reset() {
+    throw Error("Exit and reopen this experimental game to restart");
+  }
+  volume(_value: number) {}
+  speed(_value: number) {}
+  touchControls(_value: string) {}
+  dsLayout(_value: string) {}
+  async screenshot(): Promise<Blob> {
+    throw Error(
+      "Automatic covers are unavailable for experimental engines; use Set cover",
+    );
+  }
+  dispose() {
+    this.cancel?.();
+    this.pause(true);
+    this.frame?.remove();
+    this.win = undefined;
+    this.runtime = undefined;
+    this.held.clear();
+    for (const url of this.urls) URL.revokeObjectURL(url);
+    this.urls = [];
+  }
+}

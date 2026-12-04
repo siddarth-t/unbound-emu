@@ -1,0 +1,29 @@
+{
+  "description": "Tested local binaries; Panda3DS hashes describe this build, not a promise of byte-identical rebuilds. See docs/experimental-consoles.md for source and toolchain.",
+  "assets": [
+    {
+      "path": "cores/panda3ds-loader.js",
+      "url": "local Panda3DS build",
+      "bytes": 133016,
+      "sha256": "4c6f9507d18acbb19ad0f6c092b0c3b9dff972e0b3b6ccd376ee42e74a410ad9"
+    },
+    {
+      "path": "cores/panda3ds-wasm.data",
+      "url": "local Panda3DS build",
+      "bytes": 9027937,
+      "sha256": "3cb57f0f921f2381dfff217c9caf5b24cf3558d4657c2a125c8a6866beb5df73"
+    },
+    {
+      "path": "cores/gecko-loader.js",
+      "url": "https://gecko.layle.dev/pkg/gecko_web.js",
+      "bytes": 142827,
+      "sha256": "cb2c9efca18a96a4d80208ac7068d95e5623ee5a4dd25de19ef93b99ab02b0fc"
+    },
+    {
+      "path": "cores/gecko-wasm.data",
+      "url": "https://gecko.layle.dev/pkg/gecko_web_bg.wasm",
+      "bytes": 9514944,
+      "sha256": "6148c5148b6ac072269ebefae220d119803dcff6a487e19357f08a78ceffbbd2"
+    }
+  ]
+}

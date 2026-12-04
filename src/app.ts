@@ -20,6 +20,7 @@ import {
   stateEnvelope,
   readState,
 } from "./security";
+import { ExperimentalAdapter } from "./core/experimental";
 import { EmulatorAdapter } from "./core/emulatorjs";
 import { getLock, forCores } from "./assets";
 import { exportHtml, download } from "./export";
@@ -30,7 +31,7 @@ const select = (id: string) => $(id) as HTMLSelectElement;
 let coverGame: Game | undefined;
 let games: Game[] = [];
 let active: Game | undefined;
-let adapter: EmulatorAdapter | undefined;
+let adapter: EmulatorAdapter | ExperimentalAdapter | undefined;
 let favoriteOnly = false;
 let paused = false;
 let loading = false;
@@ -128,6 +129,7 @@ function applyAudio() {
     );
 }
 function setSpeedEnabled(enabled: boolean) {
+  if (active && consoleById(active.console).experimental) enabled = false;
   speedEnabled = enabled;
   input("speedToggle").checked = enabled;
   $("speedStatus").textContent = enabled
@@ -159,8 +161,9 @@ function applySettings(resetSlot = false) {
     );
     $("controls").textContent =
       bindings.join(" · ") +
-      " · Fast-forward: " +
-      keyLabel(currentSettings["hotkey.speed"]);
+      (consoleById(active.console).experimental
+        ? " · Pause: " + keyLabel(currentSettings["hotkey.pause"])
+        : " · Fast-forward: " + keyLabel(currentSettings["hotkey.speed"]));
   }
   setSpeedEnabled(speedEnabled);
 }
@@ -258,6 +261,12 @@ function render() {
       art.append(image, removeCover);
     } else {
       art.textContent = game.console.toUpperCase();
+    }
+    if (consoleById(game.console).experimental) {
+      const badge = document.createElement("span");
+      badge.className = "experimental-badge";
+      badge.textContent = "Experimental · High resource use";
+      art.append(badge);
     }
     const title = document.createElement("h2");
     title.textContent = game.title;
@@ -372,7 +381,29 @@ async function launch(game: Game) {
   $("player").hidden = false;
   $("title").textContent = game.title;
   const c = consoleById(game.console);
-  $("system").textContent = c.name;
+  $("system").textContent =
+    c.name + (c.experimental ? " · Experimental · High resource use" : "");
+  $("experimentalWarning").hidden = !c.experimental;
+  $("experimentalWarning").textContent = c.experimental
+    ? "Experimental · High CPU and memory use. May be slow or fail on Chromebooks. Saves, save states, audio and fast-forward are not supported yet. " +
+      c.controls
+    : "";
+  for (const id of [
+    "saveState",
+    "loadState",
+    "exportState",
+    "importState",
+    "exportSave",
+    "importSave",
+    "slot",
+    "speed",
+    "speedToggle",
+    "volume",
+    "reset",
+  ]) {
+    ($(id) as HTMLButtonElement).disabled = !!c.experimental;
+    $(id).title = c.experimental ? "Unavailable for experimental engines" : "";
+  }
   $("controls").textContent = c.controls;
   notice("Loading " + c.name + " core…");
   try {
@@ -388,7 +419,9 @@ async function launch(game: Game) {
     speedEnabled = false;
     const rom = await store.get<Uint8Array>("roms", game.id);
     if (!rom) throw Error("Stored ROM is missing");
-    adapter = new EmulatorAdapter($("screen"));
+    adapter = c.experimental
+      ? new ExperimentalAdapter($("screen"))
+      : new EmulatorAdapter($("screen"));
     await adapter.load(game, rom, await store.get("saves", game.id));
     game.lastPlayed = Date.now();
     await store.put("games", game.id, game);
@@ -398,7 +431,11 @@ async function launch(game: Game) {
     applySettings(true);
     lastBackup = performance.now();
     syncPauseState();
-    notice("");
+    notice(
+      c.experimental
+        ? "Experimental engine started. If the screen stays blank, this game may be incompatible. Exit remains available."
+        : "",
+    );
   } catch (e) {
     keyboard.detach();
     adapter?.dispose();
@@ -610,7 +647,13 @@ $("settings").onclick = handle(async () => {
     check.value = c.core;
     check.checked = true;
     check.onchange = handle(exportSize);
-    label.append(check, document.createTextNode(c.name));
+    check.checked = !c.experimental;
+    label.append(
+      check,
+      document.createTextNode(
+        c.name + (c.experimental ? " · Experimental · High resource use" : ""),
+      ),
+    );
     $("exportConsoles").append(label);
   }
   await exportSize();
@@ -645,7 +688,9 @@ setInterval(() => {
     const frames = adapter.frames();
     $("stats").textContent =
       consoleById(active.console).core +
-      " · EmulatorJS 4.2.3\nFrames executed: " +
+      (consoleById(active.console).experimental
+        ? " · Experimental\nRender ticks: "
+        : " · EmulatorJS 4.2.3\nFrames executed: ") +
       frames +
       "\nFrames / second: " +
       Math.round(Math.max(0, frames - previousFrames) / elapsed);

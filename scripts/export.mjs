@@ -15,11 +15,18 @@ if (!cores.length) cores.push("mgba", "desmume");
 if (
   cores.some(
     (c) =>
-      !["mgba", "desmume", "genesis_plus_gx", "mupen64plus_next"].includes(c),
+      ![
+        "mgba",
+        "desmume",
+        "genesis_plus_gx",
+        "mupen64plus_next",
+        "panda3ds",
+        "gecko",
+      ].includes(c),
   )
 )
   throw Error("Select mgba, desmume, genesis_plus_gx and/or mupen64plus_next");
-const lock = JSON.parse(await readFile("assets.lock.json", "utf8"));
+const lock = JSON.parse(await readFile("dist/assets.lock.json", "utf8"));
 lock.assets = lock.assets.filter(
   (a) =>
     !a.path.startsWith("cores/") ||
@@ -29,6 +36,9 @@ lock.assets = lock.assets.filter(
         a.path === "cores/reports/" + c + ".json",
     ),
 );
+for (const core of cores)
+  if (!lock.assets.some((a) => a.path === "cores/" + core + "-wasm.data"))
+    throw Error("Core not prepared: " + core);
 const assets = {};
 for (const a of lock.assets) {
   const bytes = await readFile("public/vendor/" + a.path);

@@ -1,5 +1,7 @@
 # Hosted browser-engine feasibility
 
+Update: non-threaded Panda3DS and Gecko now have experimental main-library adapters and optional single-file export. See [current capabilities and limitations](experimental-consoles.md). The hosted Azahar/Dolphin investigation below describes different engines.
+
 Measured December 3, 2026. This is an optional local experiment, not released console support.
 
 ## Decision

@@ -1,0 +1,85 @@
+import { gamecubeProbe } from "./gamecube-probe.mjs";
+import { chromium } from "playwright";
+import { readFile, mkdir } from "node:fs/promises";
+import assert from "node:assert/strict";
+await mkdir(".artifacts/engine-lab", { recursive: true });
+const b = await chromium.launch(
+  process.platform === "win32" ? { channel: "msedge" } : {},
+);
+const p = await b.newPage({ viewport: { width: 1200, height: 950 } });
+const errors = [];
+p.on("pageerror", (e) => errors.push(e.message));
+try {
+  const offline = process.argv.includes("--offline");
+  if (offline) {
+    await p.goto(
+      "http://127.0.0.1:4173/UnboundEMU-mgba-desmume-genesis_plus_gx-mupen64plus_next-panda3ds-gecko.html",
+    );
+    await p.context().setOffline(true);
+  } else await p.goto("http://127.0.0.1:4173");
+  const bytes = gamecubeProbe();
+  await p
+    .locator("#roms")
+    .setInputFiles({
+      name: "probe.dol",
+      mimeType: "application/octet-stream",
+      buffer: bytes,
+    });
+  await p.getByRole("button", { name: "Play", exact: true }).click();
+  await p.waitForFunction(
+    () =>
+      document
+        .querySelector("#notice")
+        .textContent.startsWith("Experimental engine started"),
+    null,
+    { timeout: 70000 },
+  );
+  let f = p.frames().find((f) => f !== p.mainFrame());
+  await f.waitForFunction(() => window.unbound.frames > 20);
+  assert.equal(await p.locator("#saveState").isDisabled(), true);
+  await p.screenshot({ path: ".artifacts/engine-lab/integrated-gamecube.png" });
+  await p.locator("#pause").click();
+  const paused = await f.evaluate(() => unbound.frames);
+  await p.waitForTimeout(300);
+  assert.equal(await f.evaluate(() => unbound.frames), paused);
+  await p.locator("#pause").click();
+  await f.waitForFunction((n) => unbound.frames > n, paused);
+  await p.locator("#exit").click();
+  await p.waitForFunction(() => !document.querySelector("#screen iframe"));
+  assert.equal(p.frames().length, 1);
+  const root = process.env.UNBOUND_PANDA_ROOT;
+  if (root) {
+    await p.locator("#roms").setInputFiles(root + "/run/ctr-hello.3dsx");
+    await p
+      .locator(".card")
+      .filter({
+        has: p.getByRole("heading", { name: "ctr-hello", exact: true }),
+      })
+      .getByRole("button", { name: "Play", exact: true })
+      .click();
+    await p.waitForFunction(
+      () =>
+        document
+          .querySelector("#notice")
+          .textContent.startsWith("Experimental engine started"),
+      null,
+      { timeout: 70000 },
+    );
+    f = p.frames().find((f) => f !== p.mainFrame());
+    await f.waitForFunction(() => unbound.frames > 120);
+    await p.screenshot({ path: ".artifacts/engine-lab/integrated-3ds.png" });
+    await p.locator("#pause").click();
+    const n = await f.evaluate(() => unbound.frames);
+    await p.waitForTimeout(300);
+    assert.equal(await f.evaluate(() => unbound.frames), n);
+    await p.locator("#exit").click();
+    await p.waitForFunction(() => !document.querySelector("#screen iframe"));
+    assert.equal(p.frames().length, 1);
+  }
+  assert.deepEqual(errors, []);
+  console.log(
+    "PASS experimental imports, launch, pause/resume, disabled features and exit cleanup",
+  );
+} finally {
+  await b.close();
+}

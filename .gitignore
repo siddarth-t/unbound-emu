@@ -17,3 +17,12 @@ public/vendor/
 *.smd
 *.bin
 roms/
+
+public/experimental-assets.json
+*.3ds
+*.3dsx
+*.cci
+*.cxi
+*.dol
+*.iso
+*.gcm

@@ -23,9 +23,13 @@ test("registry has unique ids, known assets and screen metadata", async () => {
   assert.equal(new Set(consoles.map((c) => c.id)).size, consoles.length);
   for (const c of consoles) {
     assert.ok(c.screens.every((s) => s.width > 0 && s.height > 0));
-    assert.ok(
-      lock.assets.some((a) => a.path === "cores/" + c.core + "-wasm.data"),
-    );
+    if (c.experimental) {
+      assert.ok(["panda3ds", "gecko"].includes(c.core));
+      assert.equal(c.capabilities.states, false);
+    } else
+      assert.ok(
+        lock.assets.some((a) => a.path === "cores/" + c.core + "-wasm.data"),
+      );
     assert.equal(c.capabilities.debug, false);
   }
 });

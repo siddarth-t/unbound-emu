@@ -1,4 +1,4 @@
-export type ConsoleId = "gba" | "nds" | "genesis" | "n64";
+export type ConsoleId = "gba" | "nds" | "genesis" | "n64" | "3ds" | "gamecube";
 export interface ConsoleManifest {
   id: ConsoleId;
   name: string;
@@ -11,6 +11,7 @@ export interface ConsoleManifest {
   buttons: { id: string; label: string; input: number; key: string }[];
   version: string;
   standalone: boolean;
+  experimental?: boolean;
   capabilities: { states: boolean; touch: boolean; debug: boolean };
 }
 export interface Game {

@@ -1,5 +1,7 @@
 # Console expansion roadmap
 
+Update: non-threaded Panda3DS and Gecko now have experimental main-library adapters and optional single-file export. See [current capabilities and limitations](experimental-consoles.md). The hosted Azahar/Dolphin investigation below describes different engines.
+
 Planning baseline: December 3, 2026. GBA, Nintendo DS, Genesis and Nintendo 64 are implemented. Genesis/N64 have original-probe validation; commercial gameplay and Chromebook results remain pending. Other systems below are proposed. Sequence is a recommendation; there are no calendar commitments or measured Chromebook performance claims.
 
 ## Direction
