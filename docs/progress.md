@@ -41,7 +41,7 @@ Combined settings build: 7,358,848 bytes. Selective export size depends on the s
 
 All commercial games in the brief remain untested, including Pokémon Unbound, Ultimate Fusion, SoulSilver and Black/Black 2. Audio quality, interactive input accuracy, gamepad hardware, touchscreen accuracy, long-duration saving and performance need real gameplay testing.
 
-Advanced CPU/register/memory debugging is not exposed by the selected runtime and is explicitly unavailable. Full metadata editing/import/export, patches, automatic state recovery and additional library sections remain future work. No additional console has been implemented.
+Advanced CPU/register/memory debugging is not exposed by the selected runtime and is explicitly unavailable. Full metadata editing/import/export, patches, automatic state recovery and additional library sections remain future work. Genesis and N64 are now integrated; see the validation scope below.
 
 Google Sites requires an authorized target for embedding validation. Browser storage denial currently gives a clear error; a temporary-memory gameplay fallback is not implemented. Storage exhaustion, crash injection and interrupted-download recovery require more testing.
 
@@ -78,3 +78,11 @@ Pinned Chromium can initially suspend audio for a local-file export. Reproduced 
 ## Playtime clock correction
 
 Reproduced a startup race that credited 120 seconds of library idle time to a reopened game: the runtime became available while its metadata write was pending, before lastTick was reset. The clock now advances even when no game is open, excludes loading/hidden player sessions, and pauses the core before exit saves. A regression test delays startup storage and advances two minutes in the library, then verifies only actual session time is added in web and offline exports. Existing totals are preserved because historical idle time cannot be reconstructed reliably.
+
+## Genesis and Nintendo 64
+
+Added hash-pinned Genesis Plus GX and Mupen64Plus-Next assets, validated cartridge import, canonical N64 byte-order conversion, console-specific keyboard layouts, saves/states, and combined/selective offline exports. Full upstream license texts are retained. These assets share the existing corresponding-source provenance limitation.
+
+Original hardware probes validate real boot/framebuffer output, Genesis A input recorded in SRAM, and N64 A/analog-stick input reflected in framebuffer colors. Browser tests cover slot 9 save/load, save export/reimport, persistent library entries and offline execution without HTTP requests. Genesis writes a recognizable SRAM marker. N64 verifies save-buffer transport, not game-level EEPROM/Flash/controller-pak durability. Commercial games, physical controllers, audio quality and Chromebook performance remain untested for these new cores.
+
+GameCube and 3DS were requested but are not implemented: see console-support.md for the runtime and hosting blockers.

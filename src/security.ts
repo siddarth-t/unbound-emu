@@ -3,7 +3,10 @@ import type { Game } from "./core/types";
 export function identify(name: string, bytes: Uint8Array) {
   const ext = name.split(".").pop()?.toLowerCase();
   const c = consoles.find((c) => c.extensions.includes(ext || ""));
-  if (!c) throw Error("Import an uncompressed .gba or .nds file.");
+  if (!c)
+    throw Error(
+      "Import an uncompressed GBA, DS, Genesis (.md/.gen/.bin), or N64 (.z64/.v64/.n64) ROM.",
+    );
   if (bytes.length < c.screens.length * 192 || bytes.length > c.maxBytes)
     throw Error("ROM size is outside supported limits.");
   if (c.id === "gba" && bytes[0xb2] !== 0x96)
@@ -16,6 +19,29 @@ export function identify(name: string, bytes: Uint8Array) {
       if (offset < 0x200 || !size || offset + size > bytes.length)
         throw Error("Invalid DS executable bounds.");
     }
+  }
+  if (c.id === "genesis") {
+    if (
+      bytes.length < 512 ||
+      bytes.length % 2 ||
+      new TextDecoder().decode(bytes.subarray(0x100, 0x104)) !== "SEGA"
+    )
+      throw Error(
+        "Invalid Genesis cartridge header. Use a raw .md/.gen/.bin ROM, not an interleaved SMD or disc image.",
+      );
+  }
+  if (c.id === "n64") {
+    const signature = new DataView(
+      bytes.buffer,
+      bytes.byteOffset,
+      bytes.byteLength,
+    ).getUint32(0);
+    if (
+      bytes.length < 4096 ||
+      bytes.length % 4 ||
+      ![0x80371240, 0x37804012, 0x40123780].includes(signature)
+    )
+      throw Error("Invalid Nintendo 64 cartridge header.");
   }
   return c;
 }
@@ -57,4 +83,18 @@ export function readState(game: Game, value: unknown) {
   )
     throw Error("State does not match this ROM/core version or is invalid.");
   return new Uint8Array(s.data);
+}
+
+export function normalizeRom(consoleId: string, bytes: Uint8Array): Uint8Array {
+  if (consoleId !== "n64") return bytes;
+  const magic = new DataView(
+    bytes.buffer,
+    bytes.byteOffset,
+    bytes.byteLength,
+  ).getUint32(0);
+  if (magic === 0x80371240) return bytes;
+  const result = new Uint8Array(bytes.length);
+  const xor = magic === 0x37804012 ? 1 : 3;
+  for (let i = 0; i < bytes.length; i++) result[i] = bytes[i ^ xor];
+  return result;
 }

@@ -1,6 +1,6 @@
 # Architecture
 
-The application owns the registry, library, storage, save envelopes and export system. EmulatorJS supplies a browser Libretro frontend and compiled mGBA/DeSmuME engines. CPU, DMA, interrupts, graphics and sound emulation are upstream work.
+The application owns the registry, library, storage, save envelopes and export system. EmulatorJS supplies a browser Libretro frontend and compiled mGBA, DeSmuME, Genesis Plus GX and Mupen64Plus-Next engines. CPU, DMA, interrupts, graphics and sound emulation are upstream work.
 
 ```mermaid
 flowchart LR
@@ -10,6 +10,8 @@ flowchart LR
  Adapter --> Runtime[Local EmulatorJS / Libretro]
  Runtime --> GBA[mGBA]
  Runtime --> DS[DeSmuME]
+ Runtime --> Genesis[Genesis Plus GX]
+ Runtime --> N64[Mupen64Plus-Next]
  Registry --> Export[Single HTML packager]
  Assets[Hash-locked assets] --> Adapter
  Assets --> Export
@@ -22,6 +24,8 @@ The iframe permits scripts and same-origin access for storage and host controls.
 The registry describes screens, size limits, extensions, core names, controls and capabilities. Native core version is additionally pinned by the asset lock. Change the manifest state version when updating core assets.
 
 Standard builds load the chosen core only at launch. Exports embed selected asset bytes, shell, stylesheet, app bundle, lock and notices. Both use the same adapter and UI. Local-file execution requires a browser allowing IndexedDB and WebAssembly for file origins.
+
+N64 imports normalize all three supported byte orders before hashing and storage so equivalent dumps share a library identity and saves. Genesis accepts raw cartridges with a SEGA header; interleaved SMD and disc formats are excluded. Core-specific input IDs come from the registry; analog directions use the runtime full-scale value.
 
 ## Add a console
 

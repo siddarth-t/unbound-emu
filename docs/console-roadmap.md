@@ -1,6 +1,6 @@
 # Console expansion roadmap
 
-Planning baseline: December 3, 2026. GBA and Nintendo DS are implemented. Everything below is proposed, not available in the app yet. Sequence is a recommendation; there are no calendar commitments or measured Chromebook performance claims.
+Planning baseline: December 3, 2026. GBA, Nintendo DS, Genesis and Nintendo 64 are implemented. Genesis/N64 have original-probe validation; commercial gameplay and Chromebook results remain pending. Other systems below are proposed. Sequence is a recommendation; there are no calendar commitments or measured Chromebook performance claims.
 
 ## Direction
 
@@ -14,14 +14,14 @@ Before another console ships:
 
 - Confirm the pause/audio-start fix on the actual school Chromebook, both in Google Sites and as an exported file where permitted. Automated web/offline checks pass, but device confirmation is still needed.
 - Add startup diagnostics distinguishing loading, awaiting an activation click, paused and failed. Do not infer ROM compatibility solely from a frame count.
-- Make file import, size validation, save limits, button layouts and export selection fully registry-driven. Current import accepts only uncompressed GBA/DS; it cannot identify arbitrary archives or disc images.
+- Make file import, size validation, save limits, button layouts and export selection fully registry-driven. Current import accepts uncompressed GBA/DS/Genesis/N64; it cannot identify arbitrary archives or disc images.
 - Record exact core build/source provenance and licenses. Current documentation lists candidate cores, but does not establish availability or compatibility with our pinned EmulatorJS 4.2.3 assets. Verify that before adding each core; test runtime upgrades as separate milestones.
 
 ## Phase 1 — cartridge systems, including Sega
 
 Recommended implementation order:
 
-1. **Sega Genesis / Mega Drive.** First non-Nintendo addition. Candidate: Genesis Plus GX. Add three/six-button layouts, region handling and cartridge saves. This is the first standalone console milestone.
+1. **Sega Genesis / Mega Drive — implemented.** Genesis Plus GX with three/six-button mappings, cartridge saves and standalone export. Region handling uses core defaults. Real-game and device validation remain.
 2. **Game Boy / Game Boy Color.** Candidate: Gambatte. Add GB/GBC header identification, palette settings and clock-aware save testing. Present them clearly in the library even if they share a core.
 3. **NES / Famicom.** Candidate: FCEUmm. Validate headers and supported mapper behaviour; defer Famicom Disk System firmware/disk handling to a separate task.
 4. **SNES / Super Famicom.** Candidate: Snes9x. Test ordinary games and enhancement-chip games separately rather than assuming one working ROM proves the whole system.
@@ -45,9 +45,9 @@ Expected effort: medium to high. First demonstrate a stable desktop session, the
 
 ## Phase 3 — broader hardware and selective 3D
 
-**Nintendo 64** is the next 3D candidate (Mupen64Plus-Next or another verified browser build). Require analog stick/C-button mapping, controller-pak persistence and representative game testing. Keep resolution modest initially. Availability of a browser core does not predict performance on the user's Chromebook. [N64 core documentation](https://docs.libretro.com/library/mupen64plus/).
+**Nintendo 64 — implemented** with pinned Mupen64Plus-Next, analog stick/C-button mappings and standalone export. Controller-pak durability and representative game testing remain. Keep resolution modest initially. Availability of a browser core does not predict performance on the user's Chromebook. [N64 core documentation](https://docs.libretro.com/library/mupen64plus/).
 
-Additional smaller expansions can be prioritized based on user interest: **PC Engine / TurboGrafx-16 cartridge games, Neo Geo Pocket/Color, WonderSwan/Color and Atari 2600**. Candidates include the corresponding Beetle/Mednafen-family cores and Stella. Verify the exact browser build, rotation/control requirements and firmware needs independently. These can move ahead of N64 if they prove more useful and easier to validate. [Browser-core catalogue](https://emulatorjs.org/docs4devs/cores/).
+Additional smaller expansions can be prioritized based on user interest: **PC Engine / TurboGrafx-16 cartridge games, Neo Geo Pocket/Color, WonderSwan/Color and Atari 2600**. Candidates include the corresponding Beetle/Mednafen-family cores and Stella. Verify the exact browser build, rotation/control requirements and firmware needs independently. Prioritize these based on user interest and validation cost. [Browser-core catalogue](https://emulatorjs.org/docs4devs/cores/).
 
 ## Phase 4 — disc add-ons and arcade
 
@@ -62,9 +62,9 @@ Phase exit: multi-file imports, durable saves and selective offline exports must
 
 **PSP:** evaluate PPSSPP only after a hosting feasibility test. Current EmulatorJS documentation requires threads; its thread mode needs SharedArrayBuffer and COOP/COEP headers. Our adapter deliberately uses threads:false. A Google Sites embed or local HTML file cannot be assumed to satisfy these requirements. Do not promise PSP until the intended deployment works; if it needs a separate hosted mode, that is a product decision, not a silent loss of offline export. [PSP requirements](https://emulatorjs.org/docs/systems/psp/), [threading and headers](https://emulatorjs.org/docs/options/#ejs_threads).
 
-**3DS, Dreamcast and other demanding platforms:** separate prototypes only, with a suitable maintained browser core, graphics/input support and measured device results before scheduling implementation. A 3DS core appears in current upstream documentation, but is not thereby available in our pinned runtime.
+**3DS (requested), Dreamcast and other demanding platforms:** separate prototypes only, with a suitable maintained browser core, graphics/input support and measured device results before scheduling implementation. A 3DS core appears in current upstream documentation, but is not thereby available in our pinned runtime.
 
-**GameCube/Wii, PS2, PS3, Xbox/Xbox 360, Wii U, Switch and PS Vita:** outside the committed browser roadmap. Reassess if a practical, compatible browser backend emerges. Do not put disabled placeholders in the app or imply that importing a matching file extension provides emulation.
+**GameCube (requested)/Wii, PS2, PS3, Xbox/Xbox 360, Wii U, Switch and PS Vita:** outside the committed browser roadmap. Reassess if a practical, compatible browser backend emerges. Do not put disabled placeholders in the app or imply that importing a matching file extension provides emulation.
 
 ## Release checklist for every console
 
@@ -79,4 +79,4 @@ Phase exit: multi-file imports, durable saves and selective offline exports must
 
 ## Recommended next milestone
 
-After Chromebook confirmation of the existing pause fix, implement **Sega Genesis / Mega Drive** end to end, then **GB/GBC**. This delivers non-Nintendo support immediately while keeping the first expansion focused enough to verify thoroughly.
+Validate Genesis/N64 with real games and the target Chromebook, then add **GB/GBC**. Requested GameCube/3DS are blocked as described in [console support](console-support.md); a separately hosted threaded 3DS prototype would require a runtime upgrade and new deployment validation.

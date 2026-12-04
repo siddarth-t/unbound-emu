@@ -66,6 +66,42 @@
       "url": "https://cdn.emulatorjs.org/4.2.3/data/cores/reports/desmume.json",
       "bytes": 167,
       "sha256": "d658e595994c6bf66acf3955d31eefe41e1418d58569c702fac80535262f02c2"
+    },
+    {
+      "path": "cores/genesis_plus_gx-wasm.data",
+      "url": "https://cdn.emulatorjs.org/4.2.3/data/cores/genesis_plus_gx-wasm.data",
+      "bytes": 1203661,
+      "sha256": "190297a6f86757405090f1a2266f67dfe1a570a528c583434ed3641a5664f768"
+    },
+    {
+      "path": "cores/genesis_plus_gx-legacy-wasm.data",
+      "url": "https://cdn.emulatorjs.org/4.2.3/data/cores/genesis_plus_gx-legacy-wasm.data",
+      "bytes": 1204803,
+      "sha256": "2a1edeb68d7ec882149ed3cd5d3aa95a6ac231ebabaf82cdb56175a8b62967cc"
+    },
+    {
+      "path": "cores/reports/genesis_plus_gx.json",
+      "url": "https://cdn.emulatorjs.org/4.2.3/data/cores/reports/genesis_plus_gx.json",
+      "bytes": 129,
+      "sha256": "5936a8ce8d7f010d5bfdd8c3bba2b2414f103b3a703121e56f2724b24dbe7ff3"
+    },
+    {
+      "path": "cores/mupen64plus_next-wasm.data",
+      "url": "https://cdn.emulatorjs.org/4.2.3/data/cores/mupen64plus_next-wasm.data",
+      "bytes": 1451795,
+      "sha256": "2da1cbce9fda395e3ae83ca5787353baa159142d45ef3ea90f108b92524f76cc"
+    },
+    {
+      "path": "cores/mupen64plus_next-legacy-wasm.data",
+      "url": "https://cdn.emulatorjs.org/4.2.3/data/cores/mupen64plus_next-legacy-wasm.data",
+      "bytes": 1451870,
+      "sha256": "425072f4bf94eec02633cbe9b84f47d6803dc0ec1b3c3b8de3ebbd2eb5617c3f"
+    },
+    {
+      "path": "cores/reports/mupen64plus_next.json",
+      "url": "https://cdn.emulatorjs.org/4.2.3/data/cores/reports/mupen64plus_next.json",
+      "bytes": 153,
+      "sha256": "270105553cec57fd1058c50e0541b8b89dbd30b2323fd70682036f6919b805cc"
     }
   ]
 }

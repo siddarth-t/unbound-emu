@@ -14,6 +14,7 @@ import type { Game } from "./core/types";
 import * as store from "./storage";
 import {
   identify,
+  normalizeRom,
   hash,
   validateSave,
   stateEnvelope,
@@ -281,8 +282,9 @@ async function importFiles(files: FileList | File[]) {
       );
       if (!candidate || file.size > candidate.maxBytes)
         throw Error("Unsupported file or ROM too large");
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      let bytes: Uint8Array = new Uint8Array(await file.arrayBuffer());
       const c = identify(file.name, bytes);
+      bytes = normalizeRom(c.id, bytes);
       if (
         window.UNBOUND_BUNDLE &&
         !window.UNBOUND_BUNDLE.lock.assets.some(
@@ -426,6 +428,9 @@ document.addEventListener("drop", (e) => {
   e.preventDefault();
   if (e.dataTransfer) handle(() => importFiles(e.dataTransfer!.files))();
 });
+input("roms").accept = consoles
+  .flatMap((c) => c.extensions.map((e) => "." + e))
+  .join(",");
 for (const c of consoles) {
   const option = document.createElement("option");
   option.value = c.id;

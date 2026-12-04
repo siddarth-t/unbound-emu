@@ -9,3 +9,11 @@ public/vendor/
 *.state
 *.bios
 .env*
+
+*.z64
+*.v64
+*.n64
+*.gen
+*.smd
+*.bin
+roms/

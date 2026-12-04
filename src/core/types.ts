@@ -1,4 +1,4 @@
-export type ConsoleId = "gba" | "nds";
+export type ConsoleId = "gba" | "nds" | "genesis" | "n64";
 export interface ConsoleManifest {
   id: ConsoleId;
   name: string;

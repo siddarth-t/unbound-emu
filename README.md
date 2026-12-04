@@ -1,6 +1,6 @@
 # UnboundEMU
 
-Local-first GBA and Nintendo DS emulation, using a TypeScript application and pinned EmulatorJS/Libretro cores. No account or backend.
+Local-first GBA, Nintendo DS, Sega Genesis / Mega Drive and Nintendo 64 emulation, using a TypeScript application and pinned EmulatorJS/Libretro cores. No account or backend.
 
 ## Develop
 
@@ -13,13 +13,14 @@ npm run build
 npm run dev
 ```
 
-Open http://127.0.0.1:4173. Import an uncompressed .gba or .nds file you are authorized to use. The library is stored in IndexedDB on this browser profile.
+Open http://127.0.0.1:4173. Import an uncompressed .gba, .nds, Genesis .md/.gen/.bin, or N64 .z64/.v64/.n64 file you are authorized to use. The library is stored in IndexedDB on this browser profile.
 
 ```
 node scripts/test-roms.mjs
 npm test
 npm run typecheck
 npm run export -- mgba desmume
+npm run export -- genesis_plus_gx mupen64plus_next
 ```
 
 Exports are written into dist/. The application also exports selected consoles through Export HTML. ROMs and personal saves are not included.
@@ -31,5 +32,7 @@ Global defaults and per-game overrides, including keyboard mappings and a fast-f
 Status and limitations: [docs/progress.md](docs/progress.md). Architecture and integration: [docs/architecture.md](docs/architecture.md). Licensing: [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
 
 This is an initial implementation, not a claim of compatibility with the commercial games in the project brief.
+
+Supported formats, controls and limitations: [console support](docs/console-support.md).
 
 Planned console expansion: [console roadmap](docs/console-roadmap.md).

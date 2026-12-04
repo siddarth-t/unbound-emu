@@ -10,9 +10,8 @@ await build({
   platform: "node",
   format: "esm",
 });
-const { identify, hash, readState, stateEnvelope, validateSave } = await import(
-  "../.artifacts/security.mjs"
-);
+const { identify, normalizeRom, hash, readState, stateEnvelope, validateSave } =
+  await import("../.artifacts/security.mjs");
 test("rejects invalid ROM sizes, formats and executable bounds", () => {
   assert.throws(() => identify("bad.exe", new Uint8Array(512)));
   assert.throws(() => identify("bad.gba", new Uint8Array(512)));
@@ -43,4 +42,27 @@ test("save bounds and content hashes", async () => {
     await hash(new Uint8Array()),
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   );
+});
+
+test("Genesis validates cartridge headers and N64 byte orders share a canonical hash", async () => {
+  const md = await readFile(".artifacts/roms/unbound-genesis.md");
+  for (const ext of ["md", "gen", "bin"])
+    assert.equal(identify("game." + ext, md).id, "genesis");
+  const bad = Buffer.from(md);
+  bad[0x100] = 0;
+  assert.throws(() => identify("game.bin", bad));
+  const z64 = await readFile(".artifacts/roms/unbound-n64.z64");
+  for (const [ext, xor] of [
+    ["z64", 0],
+    ["v64", 1],
+    ["n64", 3],
+  ]) {
+    const bytes = Uint8Array.from(z64, (_, i) => z64[i ^ xor]);
+    assert.equal(identify("game." + ext, bytes).id, "n64");
+    const original = bytes.slice();
+    assert.equal(await hash(normalizeRom("n64", bytes)), await hash(z64));
+    assert.deepEqual(bytes, original);
+  }
+  assert.throws(() => identify("bad.n64", new Uint8Array(4096)));
+  assert.throws(() => identify("truncated.z64", z64.subarray(0, 4097)));
 });

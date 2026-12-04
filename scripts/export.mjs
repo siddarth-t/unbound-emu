@@ -12,8 +12,13 @@ await build({
 const { renderBundle } = await import("../.artifacts/export.mjs");
 const cores = process.argv.slice(2);
 if (!cores.length) cores.push("mgba", "desmume");
-if (cores.some((c) => !["mgba", "desmume"].includes(c)))
-  throw Error("Select mgba and/or desmume");
+if (
+  cores.some(
+    (c) =>
+      !["mgba", "desmume", "genesis_plus_gx", "mupen64plus_next"].includes(c),
+  )
+)
+  throw Error("Select mgba, desmume, genesis_plus_gx and/or mupen64plus_next");
 const lock = JSON.parse(await readFile("assets.lock.json", "utf8"));
 lock.assets = lock.assets.filter(
   (a) =>

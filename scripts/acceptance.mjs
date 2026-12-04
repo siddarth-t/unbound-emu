@@ -147,12 +147,14 @@ async function run(url, offline, ids) {
     assert.deepEqual(errors, []);
     if (!offline) {
       await page.locator("#settings").click();
-      await page.locator("#exportConsoles input[value=desmume]").uncheck();
+      for (const box of await page.locator("#exportConsoles input").all())
+        await box.setChecked((await box.getAttribute("value")) === "mgba");
       const d = page.waitForEvent("download");
       await page.locator("#downloadHtml").click();
       await (await d).saveAs(".artifacts/selective-gba.html");
       await page.locator("#settings").click();
-      await page.locator("#exportConsoles input[value=mgba]").uncheck();
+      for (const box of await page.locator("#exportConsoles input").all())
+        await box.setChecked((await box.getAttribute("value")) === "desmume");
       const d2 = page.waitForEvent("download");
       await page.locator("#downloadHtml").click();
       await (await d2).saveAs(".artifacts/selective-nds.html");

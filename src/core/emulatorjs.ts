@@ -149,6 +149,9 @@ export class EmulatorAdapter implements CoreAdapter {
             };
             const e = new w.EmulatorJS("#game", {
               system: manifest.core,
+              controlScheme:
+                game.console === "genesis" ? "segaMD" : game.console,
+              disableCue: true,
               gameUrl: romUrl,
               gameName: game.id,
               dataPath: "./",
@@ -307,7 +310,11 @@ export class EmulatorAdapter implements CoreAdapter {
     }
   }
   input(button: number, down: boolean) {
-    this.core.gameManager.simulateInput(0, button, down ? 1 : 0);
+    this.core.gameManager.simulateInput(
+      0,
+      button,
+      down ? (button >= 16 && button <= 23 ? 0x7fff : 1) : 0,
+    );
   }
   touchControls(mode: string) {
     const touch =

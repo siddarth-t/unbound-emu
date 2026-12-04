@@ -82,3 +82,5 @@ nds.writeUInt32LE(nds.length, 0x80);
 nds.writeUInt32LE(0x200, 0x84);
 await writeFile(".artifacts/roms/unbound-nds.nds", nds);
 console.log("Generated original GBA and NDS framebuffer probes");
+
+await import("./console-probes.mjs");

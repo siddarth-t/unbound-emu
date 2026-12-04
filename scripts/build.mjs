@@ -28,7 +28,13 @@ await writeFile(
   (await readFile("public/sw.js", "utf8")).replace("__BUILD__", buildId),
 );
 let notices = await readFile("THIRD_PARTY_NOTICES", "utf8");
-for (const file of ["GPL-3.0.txt", "GPL-2.0.txt", "MPL-2.0.txt"])
+for (const file of [
+  "GPL-3.0.txt",
+  "GPL-2.0.txt",
+  "MPL-2.0.txt",
+  "genesis_plus_gx.txt",
+  "mupen64plus_next.txt",
+])
   notices +=
     "\n\n" + file + "\n" + (await readFile("licenses/" + file, "utf8"));
 await writeFile("dist/THIRD_PARTY_NOTICES", notices);
