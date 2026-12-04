@@ -71,11 +71,14 @@ export class ExperimentalAdapter {
           const detail =
             w.unbound.shaderError || w.unbound.logs.slice(-8).join("\n");
           if (detail) message += "\n" + detail;
+          else message += "\nNo shader/compiler log was captured.";
           w.unbound.paused = true;
           d.getElementById("status")!.style.cssText =
             "white-space:pre-wrap;max-height:35%;overflow:auto;pointer-events:auto";
           d.getElementById("status")!.textContent =
-            "Engine stopped: " + message + ". Exit and try another game.";
+            "Engine stopped [diagnostics 2]: " +
+            message +
+            ". Exit and try another game.";
           finish(Error(message));
         };
         w.addEventListener("error", (e: ErrorEvent) =>
