@@ -102,6 +102,13 @@ if(u.core === 'gecko') {
   const canvas = document.createElement('canvas'); canvas.id='gl'; canvas.width=400; canvas.height=480; canvas.tabIndex=0; document.body.append(canvas);
   const M = window.Module = { noInitialRun:true, locateFile:()=>u.wasm, print:()=>{}, printErr:message=>console.warn(message), onAbort:message=>u.fail(String(message)), onRuntimeInitialized:()=>{
     try {
+      // This pinned build exports miniaudio's notification with C++ linkage,
+      // while its WebAudio unlock handler calls the plain C name.
+      if (typeof M._ma_device__on_notification_unlocked !== 'function') {
+        const notify = M.__Z35ma_device__on_notification_unlockedP9ma_device;
+        if (typeof notify !== 'function') throw Error('3DS audio notification export is missing');
+        M._ma_device__on_notification_unlocked = notify;
+      }
       if(!M._web_init(1,400,480)) throw Error('WebGL2 initialization failed');
       M._web_layout(400,480,0,0.5);
       const path='/game.'+u.filename.split('.').pop().toLowerCase();

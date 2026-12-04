@@ -18,13 +18,11 @@ try {
     await p.context().setOffline(true);
   } else await p.goto("http://127.0.0.1:4173");
   const bytes = gamecubeProbe();
-  await p
-    .locator("#roms")
-    .setInputFiles({
-      name: "probe.dol",
-      mimeType: "application/octet-stream",
-      buffer: bytes,
-    });
+  await p.locator("#roms").setInputFiles({
+    name: "probe.dol",
+    mimeType: "application/octet-stream",
+    buffer: bytes,
+  });
   await p.getByRole("button", { name: "Play", exact: true }).click();
   await p.waitForFunction(
     () =>
@@ -67,6 +65,14 @@ try {
     );
     f = p.frames().find((f) => f !== p.mainFrame());
     await f.waitForFunction(() => unbound.frames > 120);
+    // A real canvas click unlocks miniaudio after browser autoplay suspension.
+    await f.locator("canvas").click();
+    await p.waitForTimeout(300);
+    assert.equal(
+      await f.evaluate(() => unbound.paused),
+      false,
+      "audio unlock must not stop the engine",
+    );
     await p.screenshot({ path: ".artifacts/engine-lab/integrated-3ds.png" });
     await p.locator("#pause").click();
     const n = await f.evaluate(() => unbound.frames);
