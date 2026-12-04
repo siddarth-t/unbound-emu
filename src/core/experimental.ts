@@ -10,7 +10,10 @@ export class ExperimentalAdapter {
   private urls: string[] = [];
   private win?: any;
   private cancel?: () => void;
-  constructor(private host: HTMLElement) {}
+  constructor(
+    private host: HTMLElement,
+    private softwareVertex = false,
+  ) {}
   async load(game: Game, rom: Uint8Array) {
     const core = consoleById(game.console).core;
     const assets = (await getLock()).assets;
@@ -65,11 +68,13 @@ export class ExperimentalAdapter {
           paused: false,
           frames: 0,
           logs: [],
+          softwareVertex: this.softwareVertex,
           started: () => finish(),
         };
         w.unbound.fail = (message: string) => {
-          const detail =
-            w.unbound.shaderError || w.unbound.logs.slice(-8).join("\n");
+          const detail = w.unbound.contextLost
+            ? "The graphics context reset after the earlier shader check."
+            : w.unbound.shaderError || w.unbound.logs.slice(-8).join("\n");
           if (detail) message += "\n" + detail;
           else message += "\nNo shader/compiler log was captured.";
           w.unbound.paused = true;
@@ -97,7 +102,7 @@ if(u.core === 'panda3ds' && window.WebGL2RenderingContext) {
   const proto=WebGL2RenderingContext.prototype, compile=proto.compileShader;
   proto.compileShader=function(shader) {
     compile.call(this,shader);
-    if(!this.getShaderParameter(shader,this.COMPILE_STATUS)) {u.shaderError=this.getShaderInfoLog(shader)||'Shader compilation failed without a driver log';log(u.shaderError);}
+    if(!this.getShaderParameter(shader,this.COMPILE_STATUS)) {u.shaderError=this.getShaderInfoLog(shader)||('Shader compilation failed without a driver log. WebGL context lost: '+this.isContextLost()+'; GL error: 0x'+this.getError().toString(16));log(u.shaderError);}
   };
 }
 
@@ -112,12 +117,14 @@ if(u.core === 'gecko') {
   const core = await import(u.js);
   await core.default({module_or_path: u.wasm});
   core.start_emulator(u.rom, u.filename, undefined);
+  u.rom = null; // The rebuilt engine owns its disc bytes; release the JS copy.
   const ready = setInterval(() => {
     const canvas = document.querySelector('canvas');
-    if(canvas) { clearInterval(ready); canvas.tabIndex=0; canvas.focus(); status.textContent='Experimental GameCube · DOL only · No saves or audio'; u.started(); }
+    if(canvas) { clearInterval(ready); canvas.tabIndex=0; canvas.focus(); status.textContent='Experimental GameCube · ISO/GCM/DOL · No saves or audio'; u.started(); }
   }, 100);
 } else {
   const canvas = document.createElement('canvas'); canvas.id='gl'; canvas.width=400; canvas.height=480; canvas.tabIndex=0; document.body.append(canvas);
+  canvas.addEventListener('webglcontextlost',()=>{u.contextLost=true;u.fail('WebGL graphics context was lost. The browser or graphics driver reset it; reopen the game to retry.');});
   const M = window.Module = { noInitialRun:true, locateFile:()=>u.wasm, print:log, printErr:message=>{log(message);console.warn(message)}, onAbort:message=>u.fail(String(message)), onRuntimeInitialized:()=>{
     try {
       // This pinned build exports miniaudio's notification with C++ linkage,
@@ -126,6 +133,10 @@ if(u.core === 'gecko') {
         const notify = M.__Z35ma_device__on_notification_unlockedP9ma_device;
         if (typeof notify !== 'function') throw Error('3DS audio notification export is missing');
         M._ma_device__on_notification_unlocked = notify;
+      }
+      if(u.softwareVertex) {
+        M.FS.mkdirTree('/libsdl/Alber');
+        M.FS.writeFile('/libsdl/Alber/config.toml', ['[GPU]', 'AccelerateShaders = false', 'UseUbershaders = false', ''].join(String.fromCharCode(10)));
       }
       if(!M._web_init(1,400,480)) throw Error('WebGL2 initialization failed');
       M._web_layout(400,480,0,0.5);
@@ -140,7 +151,7 @@ if(u.core === 'gecko') {
       canvas.onpointermove=e=>{if(e.buttons)touch(e,true)};
       canvas.onpointerup=e=>touch(e,false); canvas.onpointercancel=e=>touch(e,false);
       const step=()=>{ if(!u.paused) { try {if(!M._web_frame())throw Error('Core stopped');u.frames++;}catch(e){u.fail(String(e));return;} } requestAnimationFrame(step); };
-      requestAnimationFrame(step); canvas.focus(); status.textContent='Experimental 3DS · A blank screen may mean incompatibility · No saves or audio'; u.started();
+      requestAnimationFrame(step); canvas.focus(); status.textContent='Experimental 3DS · A blank screen may mean incompatibility · No save persistence'; u.started();
     }catch(e){u.fail(String(e));}
   }};
   const script=document.createElement('script'); script.src=u.js; script.onerror=()=>u.fail('Cannot load 3DS engine'); document.body.append(script);

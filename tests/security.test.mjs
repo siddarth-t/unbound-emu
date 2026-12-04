@@ -1,3 +1,4 @@
+import { gamecubeDiscProbe } from "../scripts/gamecube-disc-probe.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
@@ -83,4 +84,22 @@ test("experimental formats reject invalid headers and DOL section bounds", () =>
   view.setUint32(0x90, 513);
   assert.throws(() => identify("truncated.dol", dol));
   assert.throws(() => identify("disc.iso", new Uint8Array(512)));
+});
+
+test("GameCube discs validate executable, apploader and filesystem bounds", () => {
+  const disc = gamecubeDiscProbe();
+  assert.equal(identify("probe.iso", disc).id, "gamecube");
+  assert.equal(identify("probe.gcm", disc).id, "gamecube");
+  for (const [offset, value] of [
+    [0x1c, 0],
+    [0x2454, 0xffffffff],
+    [0x420, disc.length],
+    [0x424, disc.length],
+    [0x5008, 0xffffffff],
+    [0x5010, disc.length],
+  ]) {
+    const bad = Buffer.from(disc);
+    bad.writeUInt32BE(value, offset);
+    assert.throws(() => identify("bad.iso", bad));
+  }
 });

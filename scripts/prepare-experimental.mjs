@@ -1,4 +1,4 @@
-// Opt-in preparation: local Panda3DS build + pinned public Gecko browser build.
+// Opt-in preparation from local, documented Panda3DS and patched Gecko builds.
 // See docs/experimental-consoles.md for source, patches and redistribution notes.
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -20,27 +20,20 @@ const specs = [
     "local Panda3DS build",
   ],
 ];
-for (const [name, remote, sha] of [
-  [
-    "gecko-loader.js",
-    "gecko_web.js",
-    "cb2c9efca18a96a4d80208ac7068d95e5623ee5a4dd25de19ef93b99ab02b0fc",
-  ],
-  [
-    "gecko-wasm.data",
-    "gecko_web_bg.wasm",
-    "6148c5148b6ac072269ebefae220d119803dcff6a487e19357f08a78ceffbbd2",
-  ],
+const geckoRoot = process.argv[3] || process.env.UNBOUND_GECKO_ROOT;
+if (!geckoRoot)
+  throw Error(
+    "Pass the patched Gecko source directory as the second argument; the old public DOL-only build is not supported",
+  );
+for (const [name, file] of [
+  ["gecko-loader.js", "gecko_web.js"],
+  ["gecko-wasm.data", "gecko_web_bg.wasm"],
 ]) {
-  const url = "https://gecko.layle.dev/pkg/" + remote;
-  const response = await fetch(url);
-  if (!response.ok) throw Error("Download failed: " + url);
-  const bytes = Buffer.from(await response.arrayBuffer());
-  if (createHash("sha256").update(bytes).digest("hex") !== sha)
-    throw Error(
-      "Gecko build changed; review source/provenance before updating pins",
-    );
-  specs.push([name, bytes, url]);
+  specs.push([
+    name,
+    await readFile(join(geckoRoot, "crates/web/pkg", file)),
+    "local Gecko disc-enabled build",
+  ]);
 }
 const assets = [];
 await mkdir("public/vendor/cores", { recursive: true });

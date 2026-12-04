@@ -48,6 +48,26 @@ try {
   const root = process.env.UNBOUND_PANDA_ROOT;
   if (root) {
     await p.locator("#roms").setInputFiles(root + "/run/ctr-hello.3dsx");
+    const gameCard = p
+      .locator(".card")
+      .filter({
+        has: p.getByRole("heading", { name: "ctr-hello", exact: true }),
+      });
+    await gameCard
+      .getByRole("button", { name: "Game settings", exact: true })
+      .click();
+    await p.getByRole("button", { name: "Display", exact: true }).click();
+    await p
+      .getByRole("checkbox", {
+        name: "Use global: 3DS shader compatibility mode",
+        exact: true,
+      })
+      .uncheck();
+    await p.locator('[id="setting-softwareVertex"]').check();
+    await p.locator("#saveSettings").click();
+    await p.waitForFunction(
+      () => !document.querySelector("#settingsDialog").open,
+    );
     await p
       .locator(".card")
       .filter({
@@ -65,6 +85,15 @@ try {
     );
     f = p.frames().find((f) => f !== p.mainFrame());
     await f.waitForFunction(() => unbound.frames > 120);
+    assert.equal(await f.evaluate(() => unbound.softwareVertex), true);
+    assert.match(
+      await f.evaluate(() =>
+        unbound.module.FS.readFile("/libsdl/Alber/config.toml", {
+          encoding: "utf8",
+        }),
+      ),
+      /AccelerateShaders = false/,
+    );
     // A real canvas click unlocks miniaudio after browser autoplay suspension.
     await f.locator("canvas").click();
     await p.waitForTimeout(300);

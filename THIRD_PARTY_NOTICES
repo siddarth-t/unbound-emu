@@ -28,3 +28,5 @@ Gecko: https://github.com/ioncodes/gecko
 Copyright Gecko contributors. GPL-3.0. Published browser build: https://gecko.layle.dev/
 Exact local setup, source revisions, patches and binary pins are documented in docs/experimental-consoles.md in the UnboundEMU source repository https://github.com/siddarth-t/unbound-emu.
 GPL-3.0 full text is included with this export. Preserve upstream dependency notices and provide corresponding source when redistributing covered binaries; binary hashes alone do not establish source correspondence.
+
+The current Gecko integration is locally built from source with experiments/gecko-disc.patch. It uses the upstream Solstice replacement IPL and Dolphin free DSP replacement, with source revisions and remaining redistribution checks documented in docs/experimental-consoles.md. It does not contain a proprietary firmware dump.

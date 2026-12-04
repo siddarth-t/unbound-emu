@@ -24,6 +24,16 @@ export const hotkeys = [
 ];
 export const definitions: SettingDefinition[] = [
   {
+    id: "softwareVertex",
+    label: "3DS shader compatibility mode",
+    section: "Display",
+    kind: "toggle",
+    initial: false,
+    console: "3ds",
+    description:
+      "Uses CPU vertex processing. May avoid some GPU shader failures but can be slower. Exit and reopen the game after changing this.",
+  },
+  {
     id: "speed",
     label: "Fast-forward multiplier",
     section: "Gameplay",

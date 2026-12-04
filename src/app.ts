@@ -385,7 +385,7 @@ async function launch(game: Game) {
     c.name + (c.experimental ? " · Experimental · High resource use" : "");
   $("experimentalWarning").hidden = !c.experimental;
   $("experimentalWarning").textContent = c.experimental
-    ? "Experimental · High CPU and memory use. May be slow or fail on Chromebooks. Saves, save states, audio and fast-forward are not supported yet. " +
+    ? "Experimental · High CPU and memory use. May be slow or fail on Chromebooks. Save persistence, save states, audio controls and fast-forward are not supported yet. " +
       c.controls
     : "";
   for (const id of [
@@ -420,7 +420,10 @@ async function launch(game: Game) {
     const rom = await store.get<Uint8Array>("roms", game.id);
     if (!rom) throw Error("Stored ROM is missing");
     adapter = c.experimental
-      ? new ExperimentalAdapter($("screen"))
+      ? new ExperimentalAdapter(
+          $("screen"),
+          Boolean(currentSettings.softwareVertex),
+        )
       : new EmulatorAdapter($("screen"));
     await adapter.load(game, rom, await store.get("saves", game.id));
     game.lastPlayed = Date.now();

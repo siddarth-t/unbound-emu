@@ -2,25 +2,25 @@
 
 These consoles now share the UnboundEMU library and per-game keymapping. Cards, player and export choices show **Experimental · High resource use**. Engines load only when selected. The normal four-console export stays available; experimental cores are unchecked by default in Export HTML.
 
-| Console           | Engine             | Accepted files                  | Observed result                                                                                                                                       |
-| ----------------- | ------------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nintendo 3DS      | Panda3DS WASM port | .3dsx, decrypted .3ds/.cci/.cxi | Homebrew loads and advances 120+ ticks; output remains black. Gameplay is not verified.                                                               |
-| Nintendo GameCube | Gecko              | .dol executables                | Original framebuffer probe renders red and blue in the integrated player. ISO/GCM disc images are not supported by this engine's browser entry point. |
+| Console           | Engine             | Accepted files                  | Observed result                                                                                                                    |
+| ----------------- | ------------------ | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Nintendo 3DS      | Panda3DS WASM port | .3dsx, decrypted .3ds/.cci/.cxi | Homebrew loads and advances 120+ ticks; output remains black. Gameplay is not verified.                                            |
+| Nintendo GameCube | Gecko              | .dol, raw GameCube .iso/.gcm    | An original test disc boots and reads a separate pixel-data file through the emulated DVD drive. Commercial games remain untested. |
 
-Both use separate iframe runtimes, ordinary ArrayBuffer memory and no cross-origin isolation requirement. A combined HTML with all six engines is approximately 38 MiB. It includes engines, not games. Imported games remain in the local browser database. Actual Google Sites paste limits, school-device policies and Chromebook performance have not been validated. Two nested iframes do not bypass hosting restrictions; these particular engine builds avoid the SharedArrayBuffer requirement instead.
+Both use separate iframe runtimes, ordinary ArrayBuffer memory and no cross-origin isolation requirement. A combined HTML with all six engines is approximately 42 MiB. It includes engines, not games. Imported games remain in the local browser database. Actual Google Sites paste limits, school-device policies and Chromebook performance have not been validated. Two nested iframes do not bypass hosting restrictions; these particular engine builds avoid the SharedArrayBuffer requirement instead.
 
 ## Features and limitations
 
 Keyboard mapping, pause/resume, fullscreen and exit are integrated. 3DS also maps the circle pad and bottom-screen pointer input. GameCube keyboard events are forwarded to its built-in pad handler. Input dispatch is implemented, but game-level controller behaviour remains unverified. Experimental settings expose only supported options.
 
-There are **no persistent game saves, save states, audio, fast-forward, automatic covers or in-place reset** in these adapters yet. Those player controls are disabled. Exit and reopen to restart. Do not rely on progress surviving a session. Imported ROMs and library metadata still persist. Render ticks in performance information are scheduling counters, not proof that a game is rendering correctly or running at full speed. Startup errors and runtime exceptions appear in the player; startup has a 60-second timeout. A synchronous emulator hang can still make its browser tab unresponsive.
+There are **no persistent game saves, save states, audio controls, fast-forward, automatic covers or in-place reset** in these adapters yet. Those player controls are disabled. Exit and reopen to restart. Do not rely on progress surviving a session. Imported ROMs and library metadata still persist. Render ticks in performance information are scheduling counters, not proof that a game is rendering correctly or running at full speed. Startup errors and runtime exceptions appear in the player; startup has a 60-second timeout. A synchronous emulator hang can still make its browser tab unresponsive.
 
 ## Prepare the optional engines
 
 Normal builds and CI do not download these experimental binaries. With a local Panda3DS browser build prepared as below:
 
 ```powershell
-node scripts/prepare-experimental.mjs C:/path/to/panda3ds-webxr
+node scripts/prepare-experimental.mjs C:/path/to/panda3ds-webxr C:/path/to/gecko
 node scripts/build.mjs
 node scripts/export.mjs mgba desmume genesis_plus_gx mupen64plus_next panda3ds gecko
 $env:UNBOUND_PANDA_ROOT = 'C:/path/to/panda3ds-webxr'
@@ -28,7 +28,7 @@ node scripts/experimental-test.mjs
 node scripts/experimental-test.mjs --offline
 ```
 
-The prepare command reads AlberWeb.js/.wasm from build-core, downloads the pinned Gecko public build, verifies its hashes, and writes ignored public/vendor files plus public/experimental-assets.json. The normal build merges those assets into dist/assets.lock.json when present. The browser verifies each asset's size and SHA-256, including embedded assets. No binary is committed to this repository.
+The prepare command reads AlberWeb.js/.wasm from build-core, reads the patched local Gecko JS/WASM build, records its hashes, and writes ignored public/vendor files plus public/experimental-assets.json. The normal build merges those assets into dist/assets.lock.json when present. The browser verifies each asset's size and SHA-256, including embedded assets. No binary is committed to this repository.
 
 The tests use an original GameCube framebuffer program and the external port's ctr-hello homebrew. They check startup, disabled unsupported controls, pause/resume, teardown, and fully embedded operation with networking disabled. Screenshots are under .artifacts/engine-lab. A black 3DS screenshot is a known unresolved failure, not a rendering pass.
 
@@ -47,8 +47,33 @@ The default all-target build failed in unrelated SDL mappings code; the AlberWeb
 
 Gecko source: https://github.com/ioncodes/gecko, observed source HEAD 91950c6364d8a464d6eb0a666dbf3a6dec24d5bb (GPL-3.0). Public module: https://gecko.layle.dev/pkg/gecko_web.js, SHA-256 cb2c9efca18a96a4d80208ac7068d95e5623ee5a4dd25de19ef93b99ab02b0fc. WASM: https://gecko.layle.dev/pkg/gecko_web_bg.wasm, SHA-256 6148c5148b6ac072269ebefae220d119803dcff6a487e19357f08a78ceffbbd2. The exact relationship between this published binary and the observed source HEAD has not been established; hashes establish binary identity only. Confirm corresponding source before public redistribution of that build. This integration does not include proprietary IPL/firmware.
 
-Next work: establish 3DS rendering, validate actual controller input with interactive homebrew, add durable save adapters, audit exact binary/source correspondence, and then test user-supplied games and the target Chromebook. Disc-image support requires a different or extended GameCube engine.
+Next work: establish 3DS rendering, validate actual controller input with interactive homebrew, add durable save adapters, audit exact binary/source correspondence, and then test user-supplied games and the target Chromebook. Full-size commercial-disc testing is still needed; the current extension uses the existing disc-drive emulation.
 
 ### Audio-unlock compatibility fix
 
 The pinned Panda3DS build exports miniaudio's unlock notification with C++ linkage (`__Z35ma_device__on_notification_unlockedP9ma_device`), but its WebAudio handler calls `_ma_device__on_notification_unlocked`. The adapter aliases the real function before engine initialization, preserving notification behavior. The browser regression test now clicks the 3DS canvas to exercise audio unlock and asserts that the engine remains running, online and in the offline export. This fixes the callback exception; it does not establish rendered gameplay or reliable audio support.
+
+## GameCube disc build
+
+The browser entry point now passes ISO/GCM images to image::load_dvd and GameCube::with_ipl_hle. The disc stays mounted; reads use the emulator's DVD interface. This does not merely extract and launch the DOL. Ownership of the incoming ROM buffer transfers into the parser, avoiding a second full-size WASM copy. The adapter releases the temporary JavaScript ROM reference after startup; hashing also avoids an unnecessary JavaScript copy.
+
+Use Gecko revision 91950c6364d8a464d6eb0a666dbf3a6dec24d5bb and apply experiments/gecko-disc.patch with the local Git CLI. Initialize the top-level submodules (recursive Dolphin build dependencies are not needed for this WASM target). The Solstice submodule is 9a44eeb775229e08ee80362e09e9fa29e16a41d0; it supplies the replacement IPL. The Dolphin submodule is 8d2ad1a662472955497e5bb79d7b9ec6999e1f0d; it supplies the free DSP replacement. No proprietary firmware dump was used. Preserve upstream notices; the pinned Solstice checkout has no top-level license file, so confirm redistribution permission for that component before publicly distributing compiled bundles.
+
+Build from crates/web using Rust 1.96.0 and wasm-bindgen CLI 0.2.118, matching Cargo.lock. Add the wasm32-unknown-unknown Rust target. Set CC_wasm32_unknown_unknown and AR_wasm32_unknown_unknown to the local Emscripten SDK's clang and llvm-ar (the tested SDK is 7.0.1). Then run:
+
+```sh
+cargo +1.96.0 build --locked --release --target wasm32-unknown-unknown
+wasm-bindgen --target web --out-dir pkg --out-name gecko_web target/wasm32-unknown-unknown/release/web.wasm
+```
+
+The prepare command now requires this local Gecko build and does not fetch the old DOL-only public binary. experiments/integrated-engines.lock.json records tested artifact hashes. The earlier public-build provenance paragraph documents the initial experiment only.
+
+Raw ISO/GCM imports validate magic, apploader and executable bounds, FST names/directories and file bounds before calling WASM. Wii, RVZ, archives and oversized files remain unsupported. The maximum accepted file size is 1,459,978,240 bytes; this permits full-size GameCube images but does not establish that a particular browser has sufficient memory. Expect several GiB of working memory and possible quota/allocation failures on constrained devices.
+
+scripts/gamecube-disc-probe.mjs constructs an original miniature disc, including an original apploader and a separate pixel-data file. scripts/gamecube-disc-test.mjs tests ISO and GCM imports and verifies red/blue output changes to green when only that file changes. Both hosted and --offline integrated tests passed. These are disc I/O tests, not evidence of commercial-game compatibility, game-level saves or acceptable speed.
+
+## 3DS rendering diagnostics and compatibility mode
+
+The user reported Mario 3D Land reaching its title/menu with slow execution and stuttering audio, then failing while attaching a shader. This is user-observed evidence; no commercial ROM was added to the test suite. The latest diagnostic reported failed shader compilation without a driver log. The cause is not yet established. The adapter now reports whether the WebGL context was lost and captures the GL error code when no compiler log is available.
+
+Game settings > Display > 3DS shader compatibility mode disables GPU vertex acceleration through Panda3DS's AccelerateShaders configuration. Exit/reopen to apply it. It can be slower and does not eliminate fragment shaders or guarantee a fix. Automated tests verify the per-game setting reaches the engine configuration and homebrew still starts. Real-game effectiveness remains unverified.

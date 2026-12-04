@@ -1,3 +1,4 @@
+import { validateGameCubeDisc } from "./core/disc";
 import { consoles, consoleById } from "./registry";
 import type { Game } from "./core/types";
 export function identify(name: string, bytes: Uint8Array) {
@@ -5,7 +6,7 @@ export function identify(name: string, bytes: Uint8Array) {
   const c = consoles.find((c) => c.extensions.includes(ext || ""));
   if (!c)
     throw Error(
-      "Import a supported cartridge, decrypted 3DS file, or GameCube .dol executable. ISO/GCM disc images are not supported.",
+      "Import a supported cartridge, decrypted 3DS file, or GameCube .dol executable. GameCube ISO/GCM discs are experimental.",
     );
   if (bytes.length < c.screens.length * 192 || bytes.length > c.maxBytes)
     throw Error("ROM size is outside supported limits.");
@@ -55,7 +56,8 @@ export function identify(name: string, bytes: Uint8Array) {
         "Invalid 3DS header. Use decrypted 3DS/CCI/CXI or 3DSX homebrew.",
       );
   }
-  if (c.id === "gamecube") {
+  if (c.id === "gamecube" && ext !== "dol") validateGameCubeDisc(bytes);
+  if (c.id === "gamecube" && ext === "dol") {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     let sections = 0;
     for (let i = 0; i < 18; i++) {
@@ -73,7 +75,12 @@ export function identify(name: string, bytes: Uint8Array) {
 export async function hash(bytes: Uint8Array) {
   return Array.from(
     new Uint8Array(
-      await crypto.subtle.digest("SHA-256", new Uint8Array(bytes)),
+      await crypto.subtle.digest(
+        "SHA-256",
+        bytes.buffer instanceof ArrayBuffer
+          ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+          : new Uint8Array(bytes),
+      ),
     ),
   )
     .map((b) => b.toString(16).padStart(2, "0"))
