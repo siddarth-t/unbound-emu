@@ -152,6 +152,8 @@ function applySettings(resetSlot = false) {
   keyboard.release();
   if (adapter?.runtime && active) {
     adapter.touchControls(String(currentSettings.touchControls));
+    if (adapter instanceof EmulatorAdapter)
+      adapter.performance(currentSettings);
     if (active.console === "nds")
       adapter.dsLayout(String(currentSettings.dsLayout));
     const bindings = consoleById(active.console).buttons.map(
@@ -432,7 +434,7 @@ async function launch(game: Game) {
           $("screen"),
           Boolean(currentSettings.softwareVertex),
         )
-      : new EmulatorAdapter($("screen"));
+      : new EmulatorAdapter($("screen"), currentSettings);
     adapter = instance;
     await instance.load(game, rom, saved);
     if (cancelled()) {

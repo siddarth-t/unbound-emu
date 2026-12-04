@@ -23,6 +23,50 @@ export const hotkeys = [
   { id: "hotkey.mute", label: "Mute / unmute", initial: "KeyM" },
 ];
 export const definitions: SettingDefinition[] = [
+  ...(["gba", "genesis"] as const).map((console) => ({
+    id: console + "Frameskip",
+    label: (console === "gba" ? "GBA" : "Genesis") + " frameskip",
+    section: "Performance",
+    kind: "select" as const,
+    initial: "disabled",
+    console,
+    choices: [
+      ["disabled", "Off (smoothest motion)"],
+      ["auto", "Automatic (less smooth)"],
+    ] as [SettingValue, string][],
+    description:
+      "Allows the core to skip drawing frames when audio runs low. May improve speed on slower devices; motion can be less smooth.",
+  })),
+  {
+    id: "dsFrameskip",
+    label: "DS frameskip",
+    section: "Performance",
+    kind: "select",
+    initial: 0,
+    console: "nds",
+    choices: [
+      [0, "Off"],
+      [1, "Skip 1 frame"],
+      [2, "Skip 2 frames"],
+      [3, "Skip 3 frames"],
+    ],
+    description:
+      "Skips drawing frames to reduce rendering work. Higher values look less smooth and may not help CPU-limited games. Start with 1.",
+  },
+  {
+    id: "n64Resolution",
+    label: "N64 rendering resolution",
+    section: "Performance",
+    kind: "select",
+    initial: "640x480",
+    console: "n64",
+    choices: [
+      ["320x240", "320 × 240 (less GPU work)"],
+      ["640x480", "640 × 480 (default)"],
+    ],
+    description:
+      "Lower resolution reduces GPU work but looks less sharp. Exit and reopen the game to apply.",
+  },
   {
     id: "softwareVertex",
     label: "3DS shader compatibility mode",

@@ -25,3 +25,13 @@ Implementation: settings.ts defines defaults and validation; settings-panel.ts h
 - [EmulatorJS control mapping](https://emulatorjs.org/docs4devs/control-mapping/): inspected alongside pinned GameManager and keyboard handling source. Host-side physical-key mapping avoids duplicate bindings in the iframe.
 
 We do not expose unavailable core options or settings with no effect. Rewind, shaders, CPU tuning, latency tuning and gamepad remapping need their own tested integrations.
+
+## Performance controls
+
+Settings > Performance provides global defaults and per-game overrides. Existing defaults preserve rendering quality. GBA and Genesis offer optional automatic frameskip, triggered by low audio-buffer levels. DS offers fixed frameskip from 0 to 3; start with 1 on slow devices. These reduce drawing work and smoothness, and may not improve games limited by CPU emulation. N64 offers 320x240 instead of the default 640x480; exit and reopen to apply the rendering resolution.
+
+The pinned DS core exposes interpreter-only CPU execution and one CPU thread by default; this change does not add a JIT or promise full speed on Chromebooks. Fast-forward is a requested ceiling, not a guaranteed rate. No additional graphics-quality controls were added for experimental 3DS/GameCube without a verified engine interface. Their existing limitations remain.
+
+Embedded asset decoding now uses the browser's native base64 decoder when available, with a direct byte loop for older browsers. Engine Blob creation avoids a redundant full-buffer clone while preserving subarray boundaries and SHA-256 verification. This improves loading overhead across all six consoles, not emulated CPU speed. A local Edge microbenchmark on the 13,308,336-byte Gecko core measured median decoding times over three runs of 547 ms before, 37 ms with the fallback, and 4.5 ms with native decoding. These are decoder-only desktop measurements, not Chromebook or total-startup benchmarks.
+
+Validation: scripts/performance-test.mjs checks real core startup, settings propagation, a live DS per-game override, and N64 core rendering dimensions. Its --offline mode uses the six-console export. Decoder tests cover native/fallback byte equality and subarray boundaries. Original probes are used instead of commercial games.

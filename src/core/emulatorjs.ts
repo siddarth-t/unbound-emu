@@ -1,6 +1,9 @@
 import type { CoreAdapter, Game } from "./types";
 import { consoleById } from "../registry";
-import { getLock, forCores, assetBytes } from "../assets";
+import { getLock, forCores, assetBytes, byteBuffer } from "../assets";
+import type { SettingValues } from "../settings";
+import type { ConsoleId } from "./types";
+import { performanceOptions } from "./performance";
 interface Runtime {
   gameManager: {
     getSaveFile(): Uint8Array | null;
@@ -39,9 +42,14 @@ export class EmulatorAdapter implements CoreAdapter {
   runtime?: Runtime;
   cancel?: () => void;
   private resumePrompt?: HTMLButtonElement;
-  constructor(private host: HTMLElement) {}
+  private console?: ConsoleId;
+  constructor(
+    private host: HTMLElement,
+    private settings: SettingValues = {},
+  ) {}
   async load(game: Game, rom: Uint8Array, save?: Uint8Array) {
     const manifest = consoleById(game.console);
+    this.console = game.console;
     const assets = forCores((await getLock(this.abort.signal)).assets, [
       manifest.core,
     ]);
@@ -54,12 +62,12 @@ export class EmulatorAdapter implements CoreAdapter {
           ? "text/css"
           : "application/octet-stream";
       const url = URL.createObjectURL(
-        new Blob([new Uint8Array(bytes)], { type: mime }),
+        new Blob([byteBuffer(bytes)], { type: mime }),
       );
       this.urls.push(url);
       paths[asset.path.split("/").pop()!] = url;
     }
-    const romUrl = URL.createObjectURL(new Blob([new Uint8Array(rom)]));
+    const romUrl = URL.createObjectURL(new Blob([byteBuffer(rom)]));
     this.urls.push(romUrl);
     const frame = document.createElement("iframe");
     this.frame = frame;
@@ -166,6 +174,7 @@ export class EmulatorAdapter implements CoreAdapter {
               disableDatabases: true,
               disableLocalStorage: true,
               defaultOptions: {
+                ...performanceOptions(game.console, this.settings),
                 "save-save-interval": 0,
                 fastForward: "disabled",
               },
@@ -330,6 +339,21 @@ export class EmulatorAdapter implements CoreAdapter {
     const touch =
       navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches;
     this.core.toggleVirtualGamepad(mode === "on" || (mode === "auto" && touch));
+  }
+  performance(settings: SettingValues) {
+    // N64 resolution is configured before renderer startup; apply it on next launch.
+    if (!this.console || this.console === "n64") return;
+    const supported = new Set(
+      this.core.gameManager
+        .getCoreOptions()
+        .split("\n")
+        .map((line) => line.split("|")[0]),
+    );
+    for (const [key, value] of Object.entries(
+      performanceOptions(this.console, settings),
+    )) {
+      if (supported.has(key)) this.core.gameManager.setVariable(key, value);
+    }
   }
   dsLayout(value: string) {
     if (

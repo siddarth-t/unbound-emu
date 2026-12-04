@@ -69,12 +69,14 @@ export class SettingsPanel {
     tabs.replaceChildren();
     for (const section of [
       "Gameplay",
+      "Performance",
       "Audio",
       "Display",
       "Saves",
       "Keymapping",
     ]) {
-      if (experimental && ["Audio", "Saves"].includes(section)) continue;
+      if (experimental && ["Audio", "Saves", "Performance"].includes(section))
+        continue;
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = section;
