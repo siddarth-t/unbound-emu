@@ -1,3 +1,9 @@
+import {
+  maxPlayers,
+  playerCount,
+  bindingId,
+  controllerDefaults,
+} from "./multiplayer";
 import { consoles } from "./registry";
 import type { ConsoleId } from "./core/types";
 export type SettingValue = string | number | boolean;
@@ -14,6 +20,7 @@ export interface SettingDefinition {
   step?: number;
   choices?: [SettingValue, string][];
   console?: ConsoleId;
+  player?: number;
 }
 export const hotkeys = [
   { id: "hotkey.speed", label: "Toggle fast-forward", initial: "Space" },
@@ -190,15 +197,36 @@ export const definitions: SettingDefinition[] = [
     section: "Keymapping",
     kind: "key" as const,
   })),
-  ...consoles.flatMap((c) =>
-    c.buttons.map((b) => ({
-      id: "key." + c.id + "." + b.id,
-      label: c.name + " — " + b.label,
-      section: "Keymapping",
-      kind: "key" as const,
-      initial: b.key,
+  ...consoles
+    .filter((c) => maxPlayers(c.id) > 1)
+    .map((c) => ({
+      id: "players." + c.id,
+      label: c.name + " players",
+      section: "Controllers",
+      kind: "select" as const,
+      initial: 1,
+      choices: Array.from(
+        { length: maxPlayers(c.id) },
+        (_, i) => [i + 1, String(i + 1)] as [SettingValue, string],
+      ),
       console: c.id,
     })),
+  ...consoles.flatMap((c) =>
+    Array.from({ length: maxPlayers(c.id) }, (_, player) =>
+      c.buttons.map((b) => ({
+        id: bindingId(c.id, player, b.id),
+        label:
+          c.name +
+          (player ? " — Player " + (player + 1) : "") +
+          " — " +
+          b.label,
+        section: "Keymapping",
+        kind: "key" as const,
+        initial: player ? "" : b.key,
+        console: c.id,
+        player,
+      })),
+    ).flat(),
   ),
 ];
 export const defaults: SettingValues = Object.fromEntries(
@@ -226,7 +254,7 @@ export function cleanSettings(value: unknown): SettingValues {
             ? def.choices!.some(([choice]) => choice === v)
             : typeof v === "string" &&
               (v === "" ||
-                /^(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Space|Enter|Shift(Left|Right)|Backspace|F([1-9]|1[012])|Comma|Period|Slash|Semicolon|Quote|BracketLeft|BracketRight|Backslash|Minus|Equal|Numpad[0-9])$/.test(
+                /^(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Space|Enter|Shift(Left|Right)|Backspace|F([1-9]|1[012])|Comma|Period|Slash|Semicolon|Quote|BracketLeft|BracketRight|Backslash|Minus|Equal|Home|End|PageUp|PageDown|Insert|Numpad([0-9]|Add|Subtract|Multiply|Divide|Decimal|Enter))$/.test(
                   v,
                 ));
     if (valid) result[def.id] = v;
@@ -237,7 +265,19 @@ export function effectiveSettings(
   global: SettingValues,
   game: SettingValues = {},
 ): SettingValues {
-  return { ...defaults, ...cleanSettings(global), ...cleanSettings(game) };
+  const overrides = { ...cleanSettings(global), ...cleanSettings(game) };
+  const result = { ...defaults, ...overrides };
+  for (const c of consoles) {
+    // Inactive players have no implicit binding; retained explicit bindings survive.
+    for (let p = 1; p < maxPlayers(c.id); p++)
+      for (const b of c.buttons) delete result[bindingId(c.id, p, b.id)];
+    Object.assign(
+      result,
+      controllerDefaults(c.id, playerCount(c.id, result)),
+      overrides,
+    );
+  }
+  return result;
 }
 export function keyLabel(code: SettingValue): string {
   if (!code) return "Unassigned";
@@ -257,7 +297,10 @@ export function bindingConflicts(
   for (const c of consoles.filter((c) => !consoleId || c.id === consoleId)) {
     const seen = new Map<string, string>();
     for (const d of definitions.filter(
-      (d) => d.kind === "key" && (!d.console || d.console === c.id),
+      (d) =>
+        d.kind === "key" &&
+        (!d.console || d.console === c.id) &&
+        (d.player === undefined || d.player < playerCount(c.id, values)),
     )) {
       const code = String(values[d.id] || "");
       if (!code) continue;

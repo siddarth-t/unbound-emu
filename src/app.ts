@@ -1,3 +1,4 @@
+import { playerCount, bindingId } from "./multiplayer";
 import { SettingsPanel } from "./settings-panel";
 import { KeyboardInput } from "./input";
 import {
@@ -100,7 +101,11 @@ const keyboard = new KeyboardInput(() =>
         console: active.console,
         settings: currentSettings,
         paused,
-        input: (button, down) => adapter?.input(button, down),
+        input: (button, down, player) => {
+          if (adapter instanceof EmulatorAdapter)
+            adapter.input(button, down, player);
+          else adapter?.input(button, down);
+        },
         hotkey: (action) => {
           if (action === "hotkey.speed") setSpeedEnabled(!speedEnabled);
           else if (action === "hotkey.pause") $("pause").click();
@@ -156,12 +161,19 @@ function applySettings(resetSlot = false) {
       adapter.performance(currentSettings);
     if (active.console === "nds")
       adapter.dsLayout(String(currentSettings.dsLayout));
-    const bindings = consoleById(active.console).buttons.map(
-      (b) =>
-        b.label +
-        ": " +
-        keyLabel(currentSettings["key." + active!.console + "." + b.id]),
-    );
+    const bindings = Array.from(
+      { length: playerCount(active.console, currentSettings) },
+      (_, player) =>
+        consoleById(active!.console).buttons.map(
+          (b) =>
+            (playerCount(active!.console, currentSettings) > 1
+              ? "P" + (player + 1) + " "
+              : "") +
+            b.label +
+            ": " +
+            keyLabel(currentSettings[bindingId(active!.console, player, b.id)]),
+        ),
+    ).flat();
     $("controls").textContent =
       bindings.join(" · ") +
       (consoleById(active.console).experimental

@@ -8,7 +8,13 @@ import {
   type SettingValues,
   type SettingDefinition,
 } from "./settings";
-import type { Game } from "./core/types";
+import type { Game, ConsoleId } from "./core/types";
+import {
+  maxPlayers,
+  playerCount,
+  changePlayers,
+  controllerDefaults,
+} from "./multiplayer";
 const dialog = document.getElementById("settingsDialog") as HTMLDialogElement;
 export class SettingsPanel {
   game?: Game;
@@ -18,6 +24,7 @@ export class SettingsPanel {
   private section = "Gameplay";
   private keySection = "shared";
   private busy = false;
+  private player = 0;
   private apply?: (values: SettingValues) => Promise<void>;
   constructor() {
     document.getElementById("closeSettings")!.onclick = () => dialog.close();
@@ -40,6 +47,7 @@ export class SettingsPanel {
   ) {
     this.game = game;
     this.keySection = game?.console || "shared";
+    this.player = 0;
     this.global = global;
     this.draft = { ...(game ? overrides : global) };
     this.apply = apply;
@@ -106,6 +114,7 @@ export class SettingsPanel {
         );
         button.onclick = () => {
           this.keySection = group.id;
+          this.player = 0;
           this.pendingKey = undefined;
           this.render();
           dialog.scrollTop = 0;
@@ -124,9 +133,59 @@ export class SettingsPanel {
     const values = this.game
       ? effectiveSettings(this.global, this.draft)
       : effectiveSettings(this.draft);
+    if (this.section === "Keymapping" && this.keySection !== "shared") {
+      const id = this.keySection as ConsoleId;
+      const count = playerCount(id, values);
+      this.player = Math.min(this.player, count - 1);
+      if (maxPlayers(id) > 1) {
+        const bar = document.createElement("nav");
+        bar.className = "keymap-sections";
+        bar.setAttribute("aria-label", "Controllers");
+        const action = (label: string, run: () => void) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = label;
+          b.onclick = () => {
+            this.pendingKey = undefined;
+            run();
+            this.render();
+          };
+          bar.append(b);
+          return b;
+        };
+        for (let p = 0; p < count; p++) {
+          const b = action("Player " + (p + 1), () => {
+            this.player = p;
+          });
+          b.setAttribute("aria-pressed", String(this.player === p));
+        }
+        action("Add Player", () => {
+          Object.assign(this.draft, changePlayers(id, values, count + 1));
+          this.player = count;
+        }).disabled = count >= maxPlayers(id);
+        action("Remove last player", () => {
+          Object.assign(this.draft, changePlayers(id, values, count - 1));
+          this.player = Math.min(this.player, count - 2);
+        }).disabled = count <= 1;
+        action(
+          "Reset controls for " + count + " player" + (count === 1 ? "" : "s"),
+          () => {
+            Object.assign(this.draft, controllerDefaults(id, count));
+          },
+        );
+        content.append(bar);
+        const help = document.createElement("p");
+        help.className = "muted";
+        help.textContent =
+          "Adding or removing players keeps existing bindings. Reset controls applies the layout for this player count. Removed players keep their bindings. Three- and four-player layouts may need a full keyboard with a numpad; simultaneous keys depend on your keyboard.";
+        content.append(help);
+      }
+    }
     for (const def of definitions.filter(
       (d) =>
         d.section === this.section &&
+        (d.player === undefined ||
+          d.player === (this.keySection === "shared" ? 0 : this.player)) &&
         (!experimental ||
           !!d.console ||
           ["pauseHidden", "showStats", "hotkey.pause"].includes(d.id)) &&
@@ -252,7 +311,7 @@ export class SettingsPanel {
       cleanSettings({ [id]: value })[id] === undefined
     ) {
       document.getElementById("settingsError")!.textContent =
-        "Choose a single letter, number, arrow, function key, Space, Enter, or Shift.";
+        "Choose a single letter, number, arrow, navigation, numpad, function key, Space, Enter, or Shift.";
       return;
     }
     this.draft[id] = value;

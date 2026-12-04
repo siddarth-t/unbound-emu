@@ -328,9 +328,9 @@ export class EmulatorAdapter implements CoreAdapter {
       clearTimeout(timer);
     }
   }
-  input(button: number, down: boolean) {
+  input(button: number, down: boolean, player = 0) {
     this.core.gameManager.simulateInput(
-      0,
+      player,
       button,
       down ? (button >= 16 && button <= 23 ? 0x7fff : 1) : 0,
     );

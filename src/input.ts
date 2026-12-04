@@ -1,16 +1,17 @@
 import { consoleById } from "./registry";
 import { hotkeys, type SettingValues } from "./settings";
 import type { ConsoleId } from "./core/types";
+import { playerCount, bindingId } from "./multiplayer";
 interface InputSession {
   console: ConsoleId;
   settings: SettingValues;
   paused: boolean;
-  input: (button: number, down: boolean) => void;
+  input: (button: number, down: boolean, player?: number) => void;
   hotkey: (action: string) => void;
 }
 export class KeyboardInput {
   private targets: Window[] = [];
-  private held = new Map<string, number>();
+  private held = new Map<string, { button: number; player: number }>();
   constructor(private session: () => InputSession | undefined) {}
   attach(frame?: Window | null) {
     this.detach();
@@ -32,7 +33,8 @@ export class KeyboardInput {
   }
   release = () => {
     const session = this.session();
-    for (const button of this.held.values()) session?.input(button, false);
+    for (const button of this.held.values())
+      session?.input(button.button, false, button.player);
     this.held.clear();
   };
   private blocked(event: KeyboardEvent) {
@@ -57,9 +59,15 @@ export class KeyboardInput {
     )
       return;
     const hotkey = hotkeys.find((h) => s.settings[h.id] === event.code);
-    const button = consoleById(s.console).buttons.find(
-      (b) => s.settings["key." + s.console + "." + b.id] === event.code,
-    );
+    const button = Array.from(
+      { length: playerCount(s.console, s.settings) },
+      (_, player) =>
+        consoleById(s.console).buttons.map((b) => ({ ...b, player })),
+    )
+      .flat()
+      .find(
+        (b) => s.settings[bindingId(s.console, b.player, b.id)] === event.code,
+      );
     const insideFrame = event.currentTarget !== window;
     if (!hotkey && !button && !insideFrame) return;
     event.preventDefault();
@@ -70,8 +78,11 @@ export class KeyboardInput {
       return;
     }
     if (button && !s.paused) {
-      this.held.set(event.code, button.input);
-      s.input(button.input, true);
+      this.held.set(event.code, {
+        button: button.input,
+        player: button.player,
+      });
+      s.input(button.input, true, button.player);
     }
   };
   private up = (event: KeyboardEvent) => {
@@ -84,7 +95,7 @@ export class KeyboardInput {
     if (button !== undefined) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      s?.input(button, false);
+      s?.input(button.button, false, button.player);
       this.held.delete(event.code);
     } else if (
       s &&
