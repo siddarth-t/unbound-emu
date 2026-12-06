@@ -3,13 +3,44 @@ import { consoles, consoleById } from "./registry";
 import type { Game } from "./core/types";
 export function identify(name: string, bytes: Uint8Array) {
   const ext = name.split(".").pop()?.toLowerCase();
-  const c = consoles.find((c) => c.extensions.includes(ext || ""));
+  let c = consoles.find((c) => c.extensions.includes(ext || ""));
   if (!c)
     throw Error(
       "Import a supported cartridge, decrypted 3DS file, or GameCube .dol executable. GameCube ISO/GCM/RVZ discs are experimental.",
     );
   if (bytes.length < c.screens.length * 192 || bytes.length > c.maxBytes)
     throw Error("ROM size is outside supported limits.");
+  if (c.id === "gb" || c.id === "gbc") {
+    if (
+      bytes.length < 32768 ||
+      bytes[0x104] !== 0xce ||
+      bytes[0x105] !== 0xed ||
+      bytes[0x106] !== 0x66 ||
+      bytes[0x107] !== 0x66
+    )
+      throw Error("Invalid Game Boy cartridge header.");
+    let checksum = 0;
+    for (let i = 0x134; i <= 0x14c; i++)
+      checksum = (checksum - bytes[i] - 1) & 255;
+    if (checksum !== bytes[0x14d])
+      throw Error("Game Boy header checksum is invalid.");
+    const size = bytes[0x148],
+      expected =
+        size <= 8
+          ? 32768 * 2 ** size
+          : (
+              { 82: 72 * 16384, 83: 80 * 16384, 84: 96 * 16384 } as Record<
+                number,
+                number
+              >
+            )[size];
+    if (!expected || bytes.length < expected)
+      throw Error("Game Boy ROM is truncated or has an unsupported size.");
+    const color = !!(bytes[0x143] & 0x80);
+    if (ext === "gbc" && !color)
+      throw Error("This is a monochrome cartridge; use the .gb extension.");
+    c = consoleById(color ? "gbc" : "gb");
+  }
   if (c.id === "gba" && bytes[0xb2] !== 0x96)
     throw Error("Invalid GBA header.");
   if (c.id === "nds") {

@@ -127,3 +127,17 @@ test("RVZ accepts supported GameCube headers and rejects unsupported/corrupt met
     );
   }
 });
+
+test("GB and GBC validate checksum, size and color hardware flag", async () => {
+  const { gameboyProbe } = await import("../scripts/gameboy-probe.mjs");
+  const mono = gameboyProbe(),
+    color = gameboyProbe(true);
+  assert.equal(identify("mono.gb", mono).id, "gb");
+  assert.equal(identify("color.gbc", color).id, "gbc");
+  assert.equal(identify("color.gb", color).id, "gbc");
+  assert.throws(() => identify("mono.gbc", mono));
+  const bad = Buffer.from(mono);
+  bad[0x134] ^= 1;
+  assert.throws(() => identify("bad.gb", bad));
+  assert.throws(() => identify("short.gb", mono.subarray(0, 32767)));
+});

@@ -84,3 +84,7 @@ Phase exit: multi-file imports, durable saves and selective offline exports must
 ## Recommended next milestone
 
 Validate Genesis/N64 with real games and the target Chromebook, then add **GB/GBC**. Continue the isolated 3DS/GameCube engine lab. Keep the four stable cores pinned while testing separate hosted adapters. Google Sites must link to the top-level host unless embedding can independently satisfy isolation requirements.
+
+## Current implementation update
+
+GB/GBC are now implemented using mGBA, superseding the Gambatte proposal above. Next validation priorities are clock-sensitive handheld saves, commercial 3DS graphics stability, and GameCube disc compatibility and persistent saves. Experimental integration and current limitations are tracked in experimental-consoles.md.

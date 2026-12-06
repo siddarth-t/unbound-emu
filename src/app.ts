@@ -123,6 +123,8 @@ const keyboard = new KeyboardInput(() =>
 function syncPauseState() {
   if (!adapter?.runtime) return;
   paused = adapter.isPaused();
+  const failed = adapter instanceof ExperimentalAdapter && adapter.failed();
+  ($("pause") as HTMLButtonElement).disabled = failed;
   $("pause").textContent = paused ? "Resume" : "Pause";
   adapter.syncResumePrompt();
 }
@@ -159,6 +161,8 @@ function applySettings(resetSlot = false) {
     adapter.touchControls(String(currentSettings.touchControls));
     if (adapter instanceof EmulatorAdapter)
       adapter.performance(currentSettings);
+    if (adapter instanceof ExperimentalAdapter)
+      adapter.layout(String(currentSettings.threeDsLayout));
     if (active.console === "nds")
       adapter.dsLayout(String(currentSettings.dsLayout));
     const bindings = Array.from(
@@ -418,11 +422,12 @@ async function launch(game: Game) {
     "speed",
     "speedToggle",
     "volume",
-    "reset",
   ]) {
     ($(id) as HTMLButtonElement).disabled = !!c.experimental;
     $(id).title = c.experimental ? "Unavailable for experimental engines" : "";
   }
+  ($("pause") as HTMLButtonElement).disabled = false;
+  ($("reset") as HTMLButtonElement).disabled = false;
   $("controls").textContent = c.controls;
   notice("Loading " + c.name + " core…");
   try {
@@ -445,6 +450,7 @@ async function launch(game: Game) {
       ? new ExperimentalAdapter(
           $("screen"),
           Boolean(currentSettings.softwareVertex),
+          String(currentSettings.threeDsLayout),
         )
       : new EmulatorAdapter($("screen"), currentSettings);
     adapter = instance;
@@ -592,7 +598,11 @@ $("pause").onclick = handle(async () => {
   await flush();
 });
 $("reset").onclick = handle(async () => {
-  requireGame();
+  const game = requireGame();
+  if (adapter instanceof ExperimentalAdapter) {
+    await launch(game);
+    return;
+  }
   await flush();
   adapter!.reset();
 });
@@ -687,7 +697,10 @@ async function exportSize() {
 $("settings").onclick = handle(async () => {
   const lock = await getLock();
   $("exportConsoles").replaceChildren();
-  for (const c of consoles) {
+  for (const c of consoles.filter(
+    (item, index) =>
+      consoles.findIndex((other) => other.core === item.core) === index,
+  )) {
     if (!lock.assets.some((a) => a.path === "cores/" + c.core + "-wasm.data"))
       continue;
     const label = document.createElement("label");
@@ -700,7 +713,11 @@ $("settings").onclick = handle(async () => {
     label.append(
       check,
       document.createTextNode(
-        c.name + (c.experimental ? " · Experimental · High resource use" : ""),
+        consoles
+          .filter((other) => other.core === c.core)
+          .map((other) => other.name)
+          .join(" / ") +
+          (c.experimental ? " · Experimental · High resource use" : ""),
       ),
     );
     $("exportConsoles").append(label);

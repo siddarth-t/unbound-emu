@@ -175,17 +175,44 @@ export const consoles: ConsoleManifest[] = [
       { id: "button13", label: "D-pad down", key: "KeyK", input: 13 },
       { id: "button14", label: "D-pad left", key: "KeyJ", input: 14 },
       { id: "button15", label: "D-pad right", key: "KeyL", input: 15 },
+      ...(["up", "down", "left", "right"] as const).map((direction, i) => ({
+        id: "cstick_" + direction,
+        label: "C-stick " + direction,
+        key: ["KeyT", "KeyG", "KeyF", "KeyH"][i],
+        input: 16 + i,
+      })),
     ],
     screens: [{ width: 400, height: 480 }],
     bios: "Experimental engine; no proprietary firmware included",
     controls:
       "Experimental ISO/GCM, RVZ (Zstd/uncompressed), and DOL. Large discs can require several GiB of memory. No persistent saves or audio.",
-    version: "experimental-1",
+    version: "experimental-2",
     standalone: true,
     experimental: true,
     capabilities: { states: false, touch: false, debug: false },
   },
 ];
+consoles.splice(
+  0,
+  0,
+  ...(["gb", "gbc"] as const).map((id) => ({
+    id,
+    name: id === "gb" ? "Game Boy" : "Game Boy Color",
+    core: "mgba",
+    extensions: [id],
+    maxBytes: 8 * 1024 * 1024,
+    screens: [{ width: 160, height: 144 }],
+    bios: "Built-in boot initialization; no external BIOS required",
+    controls: "Arrows: D-pad · Z/X: A/B · Enter: Start · Shift: Select",
+    version: "ejs-4.2.3",
+    standalone: true,
+    capabilities: { states: true, touch: false, debug: false },
+    buttons: consoles
+      .find((c) => c.id === "gba")!
+      .buttons.filter((b) => !["l", "r"].includes(b.id))
+      .map((b) => ({ ...b })),
+  })),
+);
 export const consoleById = (id: string) => {
   const c = consoles.find((c) => c.id === id);
   if (!c) throw Error("Unsupported console");

@@ -48,11 +48,9 @@ try {
   const root = process.env.UNBOUND_PANDA_ROOT;
   if (root) {
     await p.locator("#roms").setInputFiles(root + "/run/ctr-hello.3dsx");
-    const gameCard = p
-      .locator(".card")
-      .filter({
-        has: p.getByRole("heading", { name: "ctr-hello", exact: true }),
-      });
+    const gameCard = p.locator(".card").filter({
+      has: p.getByRole("heading", { name: "ctr-hello", exact: true }),
+    });
     await gameCard
       .getByRole("button", { name: "Game settings", exact: true })
       .click();
@@ -64,6 +62,13 @@ try {
       })
       .uncheck();
     await p.locator('[id="setting-softwareVertex"]').check();
+    await p
+      .getByRole("checkbox", {
+        name: "Use global: 3DS screen layout",
+        exact: true,
+      })
+      .uncheck();
+    await p.locator("#setting-threeDsLayout").selectOption("horizontal");
     await p.locator("#saveSettings").click();
     await p.waitForFunction(
       () => !document.querySelector("#settingsDialog").open,
@@ -94,6 +99,37 @@ try {
       ),
       /AccelerateShaders = false/,
     );
+    assert.equal(await f.evaluate(() => unbound.rom), null);
+    assert.deepEqual(
+      await f.locator("canvas").evaluate((c) => [c.width, c.height]),
+      [720, 240],
+    );
+    const touchPoint = await f.evaluate(() => {
+      const M = unbound.module,
+        fn = M._web_touch;
+      window.touchLog = [];
+      M._web_touch = (...a) => {
+        touchLog.push(a);
+        return fn(...a);
+      };
+      const c = document.querySelector("canvas"),
+        r = c.getBoundingClientRect(),
+        b = [0, 1, 2, 3].map((i) => M._web_layout_rect(i));
+      return {
+        x: ((b[0] + b[2] / 2) * r.width) / c.width,
+        y: ((b[1] + b[3] / 2) * r.height) / c.height,
+      };
+    });
+    await f.locator("canvas").click({ position: touchPoint });
+    assert.ok(
+      await f.evaluate(() =>
+        touchLog.some(
+          ([x, y, d]) =>
+            d === 1 && Math.abs(x - 160) < 3 && Math.abs(y - 120) < 3,
+        ),
+      ),
+    );
+    assert.equal(await f.evaluate(() => touchLog.at(-1)[2]), 0);
     // A real canvas click unlocks miniaudio after browser autoplay suspension.
     await f.locator("canvas").click();
     await p.waitForTimeout(300);
@@ -121,6 +157,24 @@ try {
     });
     assert.ok(shaderLog && shaderLog.length > 0);
     assert.ok((await f.locator("#status").textContent()).includes(shaderLog));
+    await p.waitForFunction(() => document.querySelector("#pause").disabled);
+    assert.equal(await p.locator("#reset").isEnabled(), true);
+    await p.locator("#reset").click();
+    await p.waitForFunction(
+      () =>
+        document
+          .querySelector("#notice")
+          .textContent.startsWith("Experimental engine started"),
+      null,
+      { timeout: 70000 },
+    );
+    f = p.frames().find((frame) => frame !== p.mainFrame());
+    await f.waitForFunction(() => unbound.frames > 20);
+    assert.equal(await f.evaluate(() => !!unbound.failed), false);
+    assert.deepEqual(
+      await f.locator("canvas").evaluate((c) => [c.width, c.height]),
+      [720, 240],
+    );
     await p.locator("#exit").click();
     await p.waitForFunction(() => !document.querySelector("#screen iframe"));
     assert.equal(p.frames().length, 1);

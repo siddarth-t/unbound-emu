@@ -163,7 +163,11 @@ export class EmulatorAdapter implements CoreAdapter {
             const e = new w.EmulatorJS("#game", {
               system: manifest.core,
               controlScheme:
-                game.console === "genesis" ? "segaMD" : game.console,
+                game.console === "genesis"
+                  ? "segaMD"
+                  : ["gb", "gbc"].includes(game.console)
+                    ? "gb"
+                    : game.console,
               disableCue: true,
               gameUrl: romUrl,
               gameName: game.id,
@@ -175,6 +179,13 @@ export class EmulatorAdapter implements CoreAdapter {
               disableLocalStorage: true,
               defaultOptions: {
                 ...performanceOptions(game.console, this.settings),
+                ...(["gb", "gbc"].includes(game.console)
+                  ? {
+                      mgba_gb_model:
+                        game.console === "gb" ? "Game Boy" : "Game Boy Color",
+                      mgba_use_bios: "OFF",
+                    }
+                  : {}),
                 "save-save-interval": 0,
                 fastForward: "disabled",
               },

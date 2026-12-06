@@ -97,3 +97,9 @@ The original disc fixture is packaged into RVZ using the layout documented in Do
 The patched Gecko build raises its WASM memory ceiling from 512 MiB to 2 GiB while retaining 128 MiB initial memory. The old ceiling caused a 1 GiB RVZ buffer to trap in wasm-bindgen allocation before the Rust entry point or panic hook ran. The larger ceiling permits growth on demand; it does not guarantee sufficient browser memory or game compatibility.
 
 scripts/gamecube-memory-test.mjs is an opt-in allocation regression using the original RVZ probe padded to 32 MiB and 1 GiB. It requires several GiB of free system memory and checks that both buffers reach engine startup. No commercial game data is included.
+
+## Recovery, layout and controller updates
+
+Restart now recreates the experimental engine after a fatal error. Failed engines cannot resume; the library remains available. 3DS settings offer vertical and side-by-side screens with layout-aware bottom-screen touch input. Pointer capture loss releases touch, and the temporary ROM buffer is released after writing the engine file. These changes do not resolve the reported commercial-game graphics crashes.
+
+The locally rebuilt GameCube engine adds C-stick keyboard directions (T/G/F/H). Opposing directions neutralize an axis; releasing one restores the remaining held direction. The reproducible source patch and engine hashes include this change. Only one GameCube controller is currently supported.

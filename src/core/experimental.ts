@@ -14,6 +14,7 @@ export class ExperimentalAdapter {
   constructor(
     private host: HTMLElement,
     private softwareVertex = false,
+    private screenLayout = "vertical",
   ) {}
   async load(game: Game, rom: Uint8Array) {
     const core = consoleById(game.console).core;
@@ -65,6 +66,7 @@ export class ExperimentalAdapter {
         const d = frame.contentDocument!;
         w.unbound = {
           rom,
+          screenLayout: this.screenLayout,
           filename: game.filename,
           wasm,
           js,
@@ -86,13 +88,14 @@ export class ExperimentalAdapter {
               core === "gecko"
                 ? "\nGameCube engine trapped without a detailed diagnostic. Large images may exceed available memory."
                 : "\nNo shader/compiler log was captured.";
+          w.unbound.failed = true;
           w.unbound.paused = true;
           d.getElementById("status")!.style.cssText =
             "white-space:pre-wrap;max-height:35%;overflow:auto;pointer-events:auto";
           d.getElementById("status")!.textContent =
             "Engine stopped [diagnostics 2]: " +
             message +
-            ". Exit and try another game.";
+            ". Use Restart to retry, or exit and try another game.";
           finish(Error(message));
         };
         w.addEventListener("error", (e: ErrorEvent) =>
@@ -126,6 +129,7 @@ if(u.core === 'gecko') {
   const style=document.createElement('style');style.textContent='canvas{width:100vw;height:100vh}';document.head.append(style);
   const raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = callback => raf(function tick(time) {
+    if(u.failed) return;
     if(u.paused) { raf(tick); return; }
     u.frames++; callback(time);
   });
@@ -138,7 +142,7 @@ if(u.core === 'gecko') {
     if(canvas) { clearInterval(ready); canvas.tabIndex=0; canvas.focus(); status.textContent='Experimental GameCube · ISO/GCM/RVZ/DOL · No saves or audio'; u.started(); }
   }, 100);
 } else {
-  const canvas = document.createElement('canvas'); canvas.id='gl'; canvas.width=400; canvas.height=480; canvas.tabIndex=0; document.body.append(canvas);
+  const canvas = document.createElement('canvas'); canvas.id='gl'; canvas.width=u.screenLayout==='horizontal'?720:400; canvas.height=u.screenLayout==='horizontal'?240:480; canvas.tabIndex=0; document.body.append(canvas);
   canvas.addEventListener('webglcontextlost',()=>{u.contextLost=true;u.fail('WebGL graphics context was lost. The browser or graphics driver reset it; reopen the game to retry.');});
   const M = window.Module = { noInitialRun:true, locateFile:()=>u.wasm, print:log, printErr:message=>{log(message);console.warn(message)}, onAbort:message=>u.fail(String(message)), onRuntimeInitialized:()=>{
     try {
@@ -153,19 +157,21 @@ if(u.core === 'gecko') {
         M.FS.mkdirTree('/libsdl/Alber');
         M.FS.writeFile('/libsdl/Alber/config.toml', ['[GPU]', 'AccelerateShaders = false', 'UseUbershaders = false', ''].join(String.fromCharCode(10)));
       }
-      if(!M._web_init(1,400,480)) throw Error('WebGL2 initialization failed');
-      M._web_layout(400,480,0,0.5);
+      if(!M._web_init(1,canvas.width,canvas.height)) throw Error('WebGL2 initialization failed');
+      u.applyLayout=layout=>{ const horizontal=layout==='horizontal'; M._web_touch(0,0,0);canvas.width=horizontal?720:400;canvas.height=horizontal?240:480;M._web_layout(canvas.width,canvas.height,horizontal?2:0,horizontal?400/720:0.5);};
+      u.applyLayout(u.screenLayout);
       const path='/game.'+u.filename.split('.').pop().toLowerCase();
       M.FS.writeFile(path,u.rom);
+      u.rom=null;
       if(!M.ccall('web_load','number',['string'],[path])) throw Error('Game rejected; use decrypted 3DS files or 3DSX homebrew');
       u.module=M;
       const rect=()=>[0,1,2,3].map(i=>M._web_layout_rect(i));
-      const touch=(event,down)=>{ const r=canvas.getBoundingClientRect(),b=rect(),x=(event.clientX-r.left)*400/r.width,y=(event.clientY-r.top)*480/r.height;
-        if(!down) M._web_touch(0,0,0); else if(x>=b[0]&&x<b[0]+b[2]&&y>=b[1]&&y<b[1]+b[3]) M._web_touch(Math.floor((x-b[0])*320/b[2]),Math.floor((y-b[1])*240/b[3]),1); };
+      const touch=(event,down)=>{ const r=canvas.getBoundingClientRect(),b=rect(),x=(event.clientX-r.left)*canvas.width/r.width,y=(event.clientY-r.top)*canvas.height/r.height;
+        if(!down) M._web_touch(0,0,0); else if(x>=b[0]&&x<b[0]+b[2]&&y>=b[1]&&y<b[1]+b[3]) M._web_touch(Math.floor((x-b[0])*320/b[2]),Math.floor((y-b[1])*240/b[3]),1); else M._web_touch(0,0,0); };
       canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);touch(e,true)};
       canvas.onpointermove=e=>{if(e.buttons)touch(e,true)};
-      canvas.onpointerup=e=>touch(e,false); canvas.onpointercancel=e=>touch(e,false);
-      const step=()=>{ if(!u.paused) { try {if(!M._web_frame())throw Error('Core stopped');u.frames++;}catch(e){u.fail(String(e));return;} } requestAnimationFrame(step); };
+      canvas.onpointerup=e=>touch(e,false); canvas.onpointercancel=e=>touch(e,false); canvas.onlostpointercapture=e=>touch(e,false);
+      const step=()=>{ if(u.failed)return; if(!u.paused) { try {if(!M._web_frame())throw Error('Core stopped');u.frames++;}catch(e){u.fail(String(e));return;} } requestAnimationFrame(step); };
       requestAnimationFrame(step); canvas.focus(); status.textContent='Experimental 3DS · A blank screen may mean incompatibility · No save persistence'; u.started();
     }catch(e){u.fail(String(e));}
   }};
@@ -183,8 +189,15 @@ if(u.core === 'gecko') {
   isPaused() {
     return !!this.win?.unbound?.paused;
   }
+  failed() {
+    return !!this.win?.unbound?.failed;
+  }
+  layout(value: string) {
+    if (this.win?.unbound?.core === "panda3ds" && !this.failed())
+      this.win.unbound.applyLayout?.(value);
+  }
   pause(value: boolean) {
-    if (this.win?.unbound) this.win.unbound.paused = value;
+    if (this.win?.unbound && !this.failed()) this.win.unbound.paused = value;
   }
   syncResumePrompt() {}
   frames() {
@@ -204,7 +217,7 @@ if(u.core === 'gecko') {
         );
       }
     } else {
-      const code = [
+      const codes = [
         "ArrowUp",
         "ArrowDown",
         "ArrowLeft",
@@ -221,16 +234,39 @@ if(u.core === 'gecko') {
         "KeyK",
         "KeyJ",
         "KeyL",
-      ][button];
-      const event = new this.win.KeyboardEvent(down ? "keydown" : "keyup", {
-        code,
-        key: code,
-        bubbles: true,
-      });
-      Object.defineProperty(event, "unboundForwarded", { value: true });
-      this.frame?.contentDocument
-        ?.querySelector("canvas")
-        ?.dispatchEvent(event);
+        "KeyT",
+        "KeyG",
+        "KeyF",
+        "KeyH",
+      ];
+      down ? this.held.add(button) : this.held.delete(button);
+      const send = (index: number, pressed: boolean) => {
+        const code = codes[index];
+        if (!code) return;
+        const event = new this.win.KeyboardEvent(
+          pressed ? "keydown" : "keyup",
+          {
+            code,
+            key: code,
+            bubbles: true,
+          },
+        );
+        Object.defineProperty(event, "unboundForwarded", { value: true });
+        this.frame?.contentDocument
+          ?.querySelector("canvas")
+          ?.dispatchEvent(event);
+      };
+      const axis = [
+        [0, 1],
+        [2, 3],
+        [16, 17],
+        [18, 19],
+      ].find((pair) => pair.includes(button));
+      if (axis) {
+        for (const key of axis) send(key, false);
+        const held = axis.filter((key) => this.held.has(key));
+        if (held.length === 1) send(held[0], true);
+      } else send(button, down);
     }
   }
   save() {

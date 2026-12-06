@@ -30,6 +30,18 @@ export const hotkeys = [
   { id: "hotkey.mute", label: "Mute / unmute", initial: "KeyM" },
 ];
 export const definitions: SettingDefinition[] = [
+  {
+    id: "threeDsLayout",
+    label: "3DS screen layout",
+    section: "Display",
+    kind: "select",
+    initial: "vertical",
+    console: "3ds",
+    choices: [
+      ["vertical", "Vertical"],
+      ["horizontal", "Side by side"],
+    ],
+  },
   ...(["gba", "genesis"] as const).map((console) => ({
     id: console + "Frameskip",
     label: (console === "gba" ? "GBA" : "Genesis") + " frameskip",

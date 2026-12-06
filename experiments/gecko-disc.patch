@@ -25,7 +25,7 @@ index ee61bb4..e506f0a 100644
 +image = { path = "../image", default-features = false, features = ["rvz"] }
  backend-wgpu = { path = "../backend-wgpu" }
 diff --git a/crates/web/src/lib.rs b/crates/web/src/lib.rs
-index 6085a00..a9ba227 100644
+index 6085a00..5c6d92b 100644
 --- a/crates/web/src/lib.rs
 +++ b/crates/web/src/lib.rs
 @@ -575,3 +575,3 @@ impl ApplicationHandler for App {
@@ -45,3 +45,10 @@ index 6085a00..a9ba227 100644
 -        let dol = Dol::parse(rom_data.to_vec());
 +        let dol = Dol::parse(rom_data);
          GameCube::with_image(&dol)
+@@ -635,2 +639,6 @@ fn update_pad(pad: &mut PadStatus, key: KeyCode, pressed: bool) {
+         KeyCode::ArrowRight => pad.stick_x = if pressed { STICK_MAX } else { STICK_CENTER },
++        KeyCode::KeyT => pad.substick_y = if pressed { STICK_MAX } else { STICK_CENTER },
++        KeyCode::KeyG => pad.substick_y = if pressed { STICK_MIN } else { STICK_CENTER },
++        KeyCode::KeyF => pad.substick_x = if pressed { STICK_MIN } else { STICK_CENTER },
++        KeyCode::KeyH => pad.substick_x = if pressed { STICK_MAX } else { STICK_CENTER },
+         KeyCode::KeyX => set_button(&mut pad.buttons, pad::A, pressed),

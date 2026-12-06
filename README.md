@@ -36,3 +36,5 @@ This is an initial implementation, not a claim of compatibility with the commerc
 Supported formats, controls and limitations: [console support](docs/console-support.md).
 
 Planned console expansion: [console roadmap](docs/console-roadmap.md).
+
+Game Boy and Game Boy Color now share the existing mGBA export engine with GBA. Experimental 3DS includes vertical/side-by-side layouts and restart recovery; GameCube includes C-stick controls. See [console support](docs/console-support.md) and [experimental limitations](docs/experimental-consoles.md). Commercial 3DS/GameCube compatibility remains unverified.
