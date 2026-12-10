@@ -100,6 +100,28 @@ try {
       /AccelerateShaders = false/,
     );
     assert.equal(await f.evaluate(() => unbound.rom), null);
+    assert.equal(
+      await f.evaluate(() => unbound.romBufferShared),
+      true,
+      "MEMFS takes ownership without a second ROM copy",
+    );
+    assert.equal(
+      await f.evaluate(() => {
+        const M = unbound.module,
+          original = M._web_layout;
+        let calls = 0;
+        M._web_layout = (...args) => {
+          calls++;
+          return original(...args);
+        };
+        unbound.applyLayout("horizontal");
+        unbound.applyLayout("horizontal");
+        M._web_layout = original;
+        return calls;
+      }),
+      0,
+      "Unchanged layout does not reset the canvas",
+    );
     assert.deepEqual(
       await f.locator("canvas").evaluate((c) => [c.width, c.height]),
       [720, 240],

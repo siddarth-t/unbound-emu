@@ -63,6 +63,7 @@ export class ExperimentalAdapter {
       this.cancel = () => finish(Error("Startup cancelled"));
       frame.onload = () => {
         if (this.abort.signal.aborted) return;
+        frame.onload = null;
         const w = (this.win = frame.contentWindow as any);
         const d = frame.contentDocument!;
         w.unbound = {
@@ -78,6 +79,7 @@ export class ExperimentalAdapter {
           softwareVertex: this.softwareVertex,
           started: () => finish(),
         };
+        rom = new Uint8Array(); // Ownership now belongs to the iframe runtime.
         w.unbound.fail = (message: string) => {
           if (this.abort.signal.aborted) return;
           const detail = w.unbound.contextLost
@@ -164,10 +166,11 @@ if(u.core === 'gecko') {
         M.FS.writeFile('/libsdl/Alber/config.toml', ['[GPU]', 'AccelerateShaders = false', 'UseUbershaders = false', ''].join(String.fromCharCode(10)));
       }
       if(!M._web_init(1,canvas.width,canvas.height)) throw Error('WebGL2 initialization failed');
-      u.applyLayout=layout=>{ const horizontal=layout==='horizontal'; M._web_touch(0,0,0);canvas.width=horizontal?720:400;canvas.height=horizontal?240:480;M._web_layout(canvas.width,canvas.height,horizontal?2:0,horizontal?400/720:0.5);};
+      u.applyLayout=layout=>{ const horizontal=layout==='horizontal', normalized=horizontal?'horizontal':'vertical'; if(u.appliedLayout===normalized)return; M._web_touch(0,0,0);const width=horizontal?720:400,height=horizontal?240:480;if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;M._web_layout(width,height,horizontal?2:0,horizontal?400/720:0.5);u.appliedLayout=normalized;};
       u.applyLayout(u.screenLayout);
       const path='/game.'+u.filename.split('.').pop().toLowerCase();
-      M.FS.writeFile(path,u.rom);
+      M.FS.writeFile(path,u.rom,{canOwn:true});
+      u.romBufferShared=M.FS.lookupPath(path).node.contents.buffer===u.rom.buffer;
       u.rom=null;
       if(!M.ccall('web_load','number',['string'],[path])) throw Error('Game rejected; use decrypted 3DS files or 3DSX homebrew');
       u.module=M;

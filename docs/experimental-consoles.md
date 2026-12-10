@@ -127,3 +127,9 @@ The redundant engine performance overlay is skipped inside UnboundEMU. Native em
 The standalone web Cargo manifest now enables one codegen unit and fat link-time optimization (it does not inherit the top-level workspace profile). The tested WASM shrank from roughly 13.3 MB to 10.6 MB. This is a download/compilation-size improvement; runtime speed is measured separately and remains far below full speed in Sonic.
 
 The optimized local Sonic audio run completed the same scripted observation with non-silent PCM and no engine error. It reported 672 scheduled engine ticks versus 604–642 in earlier runs, and a final emulation sample of 93 ms. These are noisy single-machine observations across startup scenes, not a controlled FPS benchmark or a promised percentage improvement. Full-speed playback remains out of reach in this test.
+
+## 3DS memory and layout optimization
+
+The 3DS adapter transfers the imported byte buffer to Emscripten MEMFS instead of allocating another full-ROM copy. For the 512 MiB Mario test file this avoids a 512 MiB duplicate at that handoff. The loader releases its own reference after handing ownership to the iframe, and repeated application of an unchanged screen layout no longer resizes/clears the canvas or resets touch. Offline tests verify shared buffer ownership and that unchanged layouts make no native layout call. These are memory/startup and settings-path improvements, not a measured gameplay FPS gain.
+
+The user reports working 3DS gameplay after the compatibility fix. This is recorded separately from the automated Mario startup sequence. 3DS remains experimental because persistent game saves and save states are still absent and compatibility beyond the tested game is not established.
