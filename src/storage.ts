@@ -1,3 +1,4 @@
+import { byteBuffer } from "./assets";
 import type { Game } from "./core/types";
 let db: IDBDatabase;
 export async function openStorage() {
@@ -51,7 +52,13 @@ export function importGame(game: Game, rom: Uint8Array): Promise<void> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(["games", "roms"], "readwrite");
     tx.objectStore("games").put(game, game.id);
-    tx.objectStore("roms").put(rom, game.id);
+    // Large typed arrays exceed Chromium's IndexedDB serialized-value limit.
+    // Blobs store their payload outside that serialized record.
+    const stored =
+      rom.byteLength > 64 * 1024 * 1024
+        ? new Blob([byteBuffer(rom)], { type: "application/octet-stream" })
+        : rom;
+    tx.objectStore("roms").put(stored, game.id);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
     tx.onabort = () => reject(tx.error || Error("Import aborted"));
@@ -71,4 +78,11 @@ export function remove(game: Game): Promise<void> {
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
+}
+
+export async function getRom(id: string): Promise<Uint8Array | undefined> {
+  const value = await get<Uint8Array | Blob>("roms", id);
+  return value instanceof Blob
+    ? new Uint8Array(await value.arrayBuffer())
+    : value;
 }

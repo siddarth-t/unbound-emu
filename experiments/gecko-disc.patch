@@ -7,6 +7,15 @@ index 32f1c61..59e0433 100644
 -  "-C", "link-args=--max-memory=536870912",     # 512 MiB
 +  "-C", "link-args=--max-memory=2147483648",     # 2 GiB ceiling; memory grows on demand for disc images
    "-C", "overflow-checks=false",
+diff --git a/crates/backend-wgpu/src/lib.rs b/crates/backend-wgpu/src/lib.rs
+index afef07e..9e4de3c 100644
+--- a/crates/backend-wgpu/src/lib.rs
++++ b/crates/backend-wgpu/src/lib.rs
+@@ -1124,3 +1124,3 @@ impl GxRenderer {
+ 
+-    pub(crate) fn submit_pending(&mut self, queue: &wgpu::Queue) -> Option<wgpu::SubmissionIndex> {
++    pub fn submit_pending(&mut self, queue: &wgpu::Queue) -> Option<wgpu::SubmissionIndex> {
+         // Ship any staged texture-decode input through ONE `write_buffer_with`
 diff --git a/crates/web/Cargo.lock b/crates/web/Cargo.lock
 index 7424c2c..f02e9af 100644
 --- a/crates/web/Cargo.lock
@@ -25,15 +34,23 @@ index ee61bb4..e506f0a 100644
 +image = { path = "../image", default-features = false, features = ["rvz"] }
  backend-wgpu = { path = "../backend-wgpu" }
 diff --git a/crates/web/src/lib.rs b/crates/web/src/lib.rs
-index 6085a00..5c6d92b 100644
+index 6085a00..6f4dd44 100644
 --- a/crates/web/src/lib.rs
 +++ b/crates/web/src/lib.rs
-@@ -575,3 +575,3 @@ impl ApplicationHandler for App {
+@@ -354,2 +354,7 @@ impl State {
+ 
++        // VSync can split a GX draw batch before CopyXfb arrives. Consume its
++        // vertices before the next frame resets the shared scratch epoch.
++        self.gx_renderer.flush_pending_draws(&self.device, &self.queue);
++        let _ = self.gx_renderer.submit_pending(&self.queue);
++
+         let frame = match self.surface.get_current_texture() {
+@@ -575,3 +580,3 @@ impl ApplicationHandler for App {
  #[wasm_bindgen]
 -pub fn start_emulator(rom_data: &[u8], filename: String, dsp_irom: Option<Vec<u8>>) {
 +pub fn start_emulator(rom_data: Vec<u8>, filename: String, dsp_irom: Option<Vec<u8>>) {
      console_error_panic_hook::set_once();
-@@ -580,5 +580,9 @@ pub fn start_emulator(rom_data: &[u8], filename: String, dsp_irom: Option<Vec<u8
+@@ -580,5 +585,9 @@ pub fn start_emulator(rom_data: &[u8], filename: String, dsp_irom: Option<Vec<u8
      let mut emulator = if name.ends_with(".bin") || name.ends_with(".ipl") {
 -        GameCube::with_ipl(rom_data, false)
 +        GameCube::with_ipl(&rom_data, false)
@@ -45,7 +62,7 @@ index 6085a00..5c6d92b 100644
 -        let dol = Dol::parse(rom_data.to_vec());
 +        let dol = Dol::parse(rom_data);
          GameCube::with_image(&dol)
-@@ -635,2 +639,6 @@ fn update_pad(pad: &mut PadStatus, key: KeyCode, pressed: bool) {
+@@ -635,2 +644,6 @@ fn update_pad(pad: &mut PadStatus, key: KeyCode, pressed: bool) {
          KeyCode::ArrowRight => pad.stick_x = if pressed { STICK_MAX } else { STICK_CENTER },
 +        KeyCode::KeyT => pad.substick_y = if pressed { STICK_MAX } else { STICK_CENTER },
 +        KeyCode::KeyG => pad.substick_y = if pressed { STICK_MIN } else { STICK_CENTER },

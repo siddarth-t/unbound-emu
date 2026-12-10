@@ -91,10 +91,10 @@ export const definitions: SettingDefinition[] = [
     label: "3DS shader compatibility mode",
     section: "Display",
     kind: "toggle",
-    initial: false,
+    initial: true,
     console: "3ds",
     description:
-      "Uses CPU vertex processing. May avoid some GPU shader failures but can be slower. Exit and reopen the game after changing this.",
+      "Uses CPU vertex processing to avoid observed GPU crashes in Mario 3D Land. Can be slower. Restart the game after changing this.",
   },
   {
     id: "speed",

@@ -441,7 +441,7 @@ async function launch(game: Game) {
         conflicts.join(" ") + " Open Game settings to remap these keys.",
       );
     speedEnabled = false;
-    const rom = await store.get<Uint8Array>("roms", game.id);
+    const rom = await store.getRom(game.id);
     if (cancelled()) return;
     if (!rom) throw Error("Stored ROM is missing");
     const saved = await store.get<Uint8Array>("saves", game.id);

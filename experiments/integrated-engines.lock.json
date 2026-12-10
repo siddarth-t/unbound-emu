@@ -22,8 +22,8 @@
     {
       "path": "cores/gecko-wasm.data",
       "url": "local Gecko disc-enabled build",
-      "bytes": 13308768,
-      "sha256": "22a650f8eae29653d1862fa835472826d6b6ff213180cc1c62fade97e4ec4bd6"
+      "bytes": 13308915,
+      "sha256": "4df1e1df726cbf5b01975b1bec6d2ef7e9b75170c3cc763305f1dc11cd525cae"
     }
   ]
 }

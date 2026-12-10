@@ -13,7 +13,7 @@ Both use separate iframe runtimes, ordinary ArrayBuffer memory and no cross-orig
 
 Keyboard mapping, pause/resume, fullscreen and exit are integrated. 3DS also maps the circle pad and bottom-screen pointer input. GameCube keyboard events are forwarded to its built-in pad handler. Input dispatch is implemented, but game-level controller behaviour remains unverified. Experimental settings expose only supported options.
 
-There are **no persistent game saves, save states, audio controls, fast-forward, automatic covers or in-place reset** in these adapters yet. Those player controls are disabled. Exit and reopen to restart. Do not rely on progress surviving a session. Imported ROMs and library metadata still persist. Render ticks in performance information are scheduling counters, not proof that a game is rendering correctly or running at full speed. Startup errors and runtime exceptions appear in the player; startup has a 60-second timeout. A synchronous emulator hang can still make its browser tab unresponsive.
+There are **no persistent game saves, save states, audio controls, fast-forward or automatic covers** in these adapters yet. Those player controls are disabled. Restart recreates the engine. Do not rely on progress surviving a session. Imported ROMs and library metadata still persist. Render ticks in performance information are scheduling counters, not proof that a game is rendering correctly or running at full speed. Startup errors and runtime exceptions appear in the player; startup has a 60-second timeout. A synchronous emulator hang can still make its browser tab unresponsive.
 
 ## Prepare the optional engines
 
@@ -103,3 +103,15 @@ scripts/gamecube-memory-test.mjs is an opt-in allocation regression using the or
 Restart now recreates the experimental engine after a fatal error. Failed engines cannot resume; the library remains available. 3DS settings offer vertical and side-by-side screens with layout-aware bottom-screen touch input. Pointer capture loss releases touch, and the temporary ROM buffer is released after writing the engine file. These changes do not resolve the reported commercial-game graphics crashes.
 
 The locally rebuilt GameCube engine adds C-stick keyboard directions (T/G/F/H). Opposing directions neutralize an axis; releasing one restores the remaining held direction. The reproducible source patch and engine hashes include this change. Only one GameCube controller is currently supported.
+
+## Large-ROM storage and GameCube frame-boundary fix
+
+ROMs above 64 MiB are stored as IndexedDB Blobs, avoiding Chromium's serialized typed-array record limit (observed around 127 MiB). Existing byte-array records remain readable. This does not remove storage quota or runtime memory limits. The original 140 MiB storage regression verifies exact endpoint bytes, backward compatibility and deletion.
+
+A local Sonic Adventure 2 Battle RVZ (1,151,284,868 bytes) reproduced a Gecko panic in backend-wgpu/render.rs: pending draws referenced vertices discarded at the next VSync. The browser frontend now flushes and submits pending draws before resetting its scratch-buffer epoch. The patched build reached the game's no-memory-card prompt during a 60-second observation, around 10 FPS on the test machine. This establishes progress beyond the reproduced panic, not full gameplay or save support. No game bytes are included in source or exports.
+
+Run `node scripts/gamecube-file-test.mjs <local RVZ path>` for an optional 60-second engine-error check and screenshot. It requires the prepared local core and several GiB of free memory. The original RVZ disc and C-stick regressions remain available for tests without commercial games.
+
+### Mario 3D Land compatibility check
+
+The local 512 MiB Mario file now imports successfully. With GPU vertex acceleration, the setup-menu sequence reproduced a blank compiler log followed by WebGL context loss. With CPU vertex processing enabled before launch, the same sequence reached the rendered opening cutscene without the failure. The 3DS shader compatibility setting therefore defaults to enabled; existing explicit overrides are retained. Restart after changing it. This is a workaround for the observed sequence, not proof of complete gameplay or acceptable Chromebook speed. Run `node scripts/mario-startup-test.mjs <local Mario file>` for this optional local-file check.
