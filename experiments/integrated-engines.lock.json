@@ -16,14 +16,14 @@
     {
       "path": "cores/gecko-loader.js",
       "url": "local Gecko disc-enabled build",
-      "bytes": 142827,
-      "sha256": "cb2c9efca18a96a4d80208ac7068d95e5623ee5a4dd25de19ef93b99ab02b0fc"
+      "bytes": 93833,
+      "sha256": "b45a8c3358f9177eb21ebc30e4ead9faf61a55cd4cdfd71e168304d684a676da"
     },
     {
       "path": "cores/gecko-wasm.data",
       "url": "local Gecko disc-enabled build",
-      "bytes": 13308915,
-      "sha256": "4df1e1df726cbf5b01975b1bec6d2ef7e9b75170c3cc763305f1dc11cd525cae"
+      "bytes": 10568098,
+      "sha256": "38c8f236844c09551d17e0e1ee10fc127c8e6a5f795e9a259aed2eb18ce7388d"
     }
   ]
 }

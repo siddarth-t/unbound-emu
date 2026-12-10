@@ -185,7 +185,7 @@ export const consoles: ConsoleManifest[] = [
     screens: [{ width: 400, height: 480 }],
     bios: "Experimental engine; no proprietary firmware included",
     controls:
-      "Experimental ISO/GCM, RVZ (Zstd/uncompressed), and DOL. Large discs can require several GiB of memory. No persistent saves or audio.",
+      "Experimental ISO/GCM, RVZ (Zstd/uncompressed), and DOL. Large discs can require several GiB of memory. No persistent saves. Audio may stutter at low emulation speeds.",
     version: "experimental-2",
     standalone: true,
     experimental: true,

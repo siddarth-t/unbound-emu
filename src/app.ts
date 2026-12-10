@@ -408,7 +408,7 @@ async function launch(game: Game) {
     c.name + (c.experimental ? " · Experimental · High resource use" : "");
   $("experimentalWarning").hidden = !c.experimental;
   $("experimentalWarning").textContent = c.experimental
-    ? "Experimental · High CPU and memory use. May be slow or fail on Chromebooks. Save persistence, save states, audio controls and fast-forward are not supported yet. " +
+    ? "Experimental · High CPU and memory use. May be slow or fail on Chromebooks. Save persistence, save states and fast-forward are not supported yet. " +
       c.controls
     : "";
   for (const id of [
@@ -426,6 +426,9 @@ async function launch(game: Game) {
     ($(id) as HTMLButtonElement).disabled = !!c.experimental;
     $(id).title = c.experimental ? "Unavailable for experimental engines" : "";
   }
+  ($("volume") as HTMLInputElement).disabled =
+    !!c.experimental && c.id !== "gamecube";
+  if (c.id === "gamecube") $("volume").title = "";
   ($("pause") as HTMLButtonElement).disabled = false;
   ($("reset") as HTMLButtonElement).disabled = false;
   $("controls").textContent = c.controls;

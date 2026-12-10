@@ -1,3 +1,4 @@
+import { createGameCubeAudio } from "./gamecube-audio";
 import type { Game } from "./types";
 import { assetBytes, getLock, byteBuffer } from "../assets";
 import { consoleById } from "../registry";
@@ -88,6 +89,7 @@ export class ExperimentalAdapter {
               core === "gecko"
                 ? "\nGameCube engine trapped without a detailed diagnostic. Large images may exceed available memory."
                 : "\nNo shader/compiler log was captured.";
+          w.unbound.audio?.pause(true);
           w.unbound.failed = true;
           w.unbound.paused = true;
           d.getElementById("status")!.style.cssText =
@@ -132,14 +134,18 @@ if(u.core === 'gecko') {
     if(u.failed) return;
     if(u.paused) { raf(tick); return; }
     u.frames++; callback(time);
+    if(u.audio && u.engine) { u.audio.push(u.engine.take_audio(),u.engine.audio_sample_rate()); u.timings=u.engine.frame_timings(); }
   });
   const core = await import(u.js);
   await core.default({module_or_path: u.wasm});
+  u.engine=core;
+  if(core.take_audio) { u.audio=(${createGameCubeAudio.toString()})(); }
+  core.set_perf_overlay?.(false);
   core.start_emulator(u.rom, u.filename, undefined);
   u.rom = null; // The rebuilt engine owns its disc bytes; release the JS copy.
   const ready = setInterval(() => {
     const canvas = document.querySelector('canvas');
-    if(canvas) { clearInterval(ready); canvas.tabIndex=0; canvas.focus(); status.textContent='Experimental GameCube · ISO/GCM/RVZ/DOL · No saves or audio'; u.started(); }
+    if(canvas) { clearInterval(ready); canvas.tabIndex=0; canvas.focus(); status.textContent='Experimental GameCube · ISO/GCM/RVZ/DOL · No persistent saves'; u.started(); }
   }, 100);
 } else {
   const canvas = document.createElement('canvas'); canvas.id='gl'; canvas.width=u.screenLayout==='horizontal'?720:400; canvas.height=u.screenLayout==='horizontal'?240:480; canvas.tabIndex=0; document.body.append(canvas);
@@ -197,7 +203,10 @@ if(u.core === 'gecko') {
       this.win.unbound.applyLayout?.(value);
   }
   pause(value: boolean) {
-    if (this.win?.unbound && !this.failed()) this.win.unbound.paused = value;
+    if (this.win?.unbound && !this.failed()) {
+      this.win.unbound.paused = value;
+      this.win.unbound.audio?.pause(value);
+    }
   }
   syncResumePrompt() {}
   frames() {
@@ -217,6 +226,7 @@ if(u.core === 'gecko') {
         );
       }
     } else {
+      if (down) this.win.unbound.audio?.resume();
       const codes = [
         "ArrowUp",
         "ArrowDown",
@@ -281,7 +291,9 @@ if(u.core === 'gecko') {
   reset() {
     throw Error("Exit and reopen this experimental game to restart");
   }
-  volume(_value: number) {}
+  volume(value: number) {
+    this.win?.unbound?.audio?.volume(value);
+  }
   speed(_value: number) {}
   touchControls(_value: string) {}
   dsLayout(_value: string) {}
@@ -294,6 +306,7 @@ if(u.core === 'gecko') {
     this.abort.abort();
     this.cancel?.();
     this.pause(true);
+    this.win?.unbound?.audio?.close();
     this.frame?.remove();
     this.win = undefined;
     this.runtime = undefined;

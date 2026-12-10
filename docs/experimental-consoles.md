@@ -13,7 +13,7 @@ Both use separate iframe runtimes, ordinary ArrayBuffer memory and no cross-orig
 
 Keyboard mapping, pause/resume, fullscreen and exit are integrated. 3DS also maps the circle pad and bottom-screen pointer input. GameCube keyboard events are forwarded to its built-in pad handler. Input dispatch is implemented, but game-level controller behaviour remains unverified. Experimental settings expose only supported options.
 
-There are **no persistent game saves, save states, audio controls, fast-forward or automatic covers** in these adapters yet. Those player controls are disabled. Restart recreates the engine. Do not rely on progress surviving a session. Imported ROMs and library metadata still persist. Render ticks in performance information are scheduling counters, not proof that a game is rendering correctly or running at full speed. Startup errors and runtime exceptions appear in the player; startup has a 60-second timeout. A synchronous emulator hang can still make its browser tab unresponsive.
+There are **no persistent game saves, save states, fast-forward or automatic covers** in these adapters yet. Those player controls are disabled. GameCube now supports audio and volume; 3DS audio controls remain unavailable. Restart recreates the engine. Do not rely on progress surviving a session. Imported ROMs and library metadata still persist. Render ticks in performance information are scheduling counters, not proof that a game is rendering correctly or running at full speed. Startup errors and runtime exceptions appear in the player; startup has a 60-second timeout. A synchronous emulator hang can still make its browser tab unresponsive.
 
 ## Prepare the optional engines
 
@@ -115,3 +115,15 @@ Run `node scripts/gamecube-file-test.mjs <local RVZ path>` for an optional 60-se
 ### Mario 3D Land compatibility check
 
 The local 512 MiB Mario file now imports successfully. With GPU vertex acceleration, the setup-menu sequence reproduced a blank compiler log followed by WebGL context loss. With CPU vertex processing enabled before launch, the same sequence reached the rendered opening cutscene without the failure. The 3DS shader compatibility setting therefore defaults to enabled; existing explicit overrides are retained. Restart after changing it. This is a workaround for the observed sequence, not proof of complete gameplay or acceptable Chromebook speed. Run `node scripts/mario-startup-test.mjs <local Mario file>` for this optional local-file check.
+
+## GameCube audio and performance
+
+The browser core now sends real stereo PCM from the emulated audio DMA sink to WebAudio, preserving the 32/48 kHz source rate. Click the game or press a game control to unlock browser playback. Volume, mute, pause, restart and exit manage the audio lifecycle. Queues are bounded; samples are discarded while playback is suspended rather than building an unlimited backlog. Low emulation speed still causes audible gaps; this is not time-stretched audio or a full-speed guarantee.
+
+The native WebAudio regression uses an original tone and checks the output waveform, volume mute and context closure. The optional `node scripts/gamecube-audio-test.mjs <local RVZ path>` checks non-silent game PCM, scheduling, gesture unlock, pause and exit. A local Sonic test delivered nonzero samples without engine failure.
+
+The redundant engine performance overlay is skipped inside UnboundEMU. Native emulation/render submission timings are exposed for profiling. A Sonic startup observation showed approximately 99–121 ms spent emulating a frame versus 0.3–0.6 ms for measured renderer CPU work (not a GPU completion measurement), so presentation tuning alone cannot deliver full speed. The web port uses CPU interpretation; no browser JIT or frameskip is introduced.
+
+The standalone web Cargo manifest now enables one codegen unit and fat link-time optimization (it does not inherit the top-level workspace profile). The tested WASM shrank from roughly 13.3 MB to 10.6 MB. This is a download/compilation-size improvement; runtime speed is measured separately and remains far below full speed in Sonic.
+
+The optimized local Sonic audio run completed the same scripted observation with non-silent PCM and no engine error. It reported 672 scheduled engine ticks versus 604–642 in earlier runs, and a final emulation sample of 93 ms. These are noisy single-machine observations across startup scenes, not a controlled FPS benchmark or a promised percentage improvement. Full-speed playback remains out of reach in this test.

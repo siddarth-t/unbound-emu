@@ -159,7 +159,12 @@ try {
     assert.ok((await f.locator("#status").textContent()).includes(shaderLog));
     await p.waitForFunction(() => document.querySelector("#pause").disabled);
     assert.equal(await p.locator("#reset").isEnabled(), true);
+    const previousFrame = f;
+    const detached = p.waitForEvent("framedetached", {
+      predicate: (frame) => frame === previousFrame,
+    });
     await p.locator("#reset").click();
+    await detached;
     await p.waitForFunction(
       () =>
         document

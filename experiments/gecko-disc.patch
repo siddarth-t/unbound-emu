@@ -25,7 +25,7 @@ index 7424c2c..f02e9af 100644
 + "zstd",
  ]
 diff --git a/crates/web/Cargo.toml b/crates/web/Cargo.toml
-index ee61bb4..e506f0a 100644
+index ee61bb4..f90504b 100644
 --- a/crates/web/Cargo.toml
 +++ b/crates/web/Cargo.toml
 @@ -13,3 +13,3 @@ debug = ["dep:dbglib", "dep:egui-phosphor"]
@@ -33,11 +33,51 @@ index ee61bb4..e506f0a 100644
 -image = { path = "../image", default-features = false }
 +image = { path = "../image", default-features = false, features = ["rvz"] }
  backend-wgpu = { path = "../backend-wgpu" }
+@@ -39 +39,5 @@ console_error_panic_hook = "0.1.7"
+ getrandom = { version = "0.3.4", features = ["wasm_js"] }
++
++[profile.release]
++codegen-units = 1
++lto = 'fat'
 diff --git a/crates/web/src/lib.rs b/crates/web/src/lib.rs
-index 6085a00..6f4dd44 100644
+index 6085a00..4ac0611 100644
 --- a/crates/web/src/lib.rs
 +++ b/crates/web/src/lib.rs
-@@ -354,2 +354,7 @@ impl State {
+@@ -23,2 +23,25 @@ mod debug_ui;
+ 
++thread_local! {
++    static AUDIO: RefCell<(Vec<f32>, u32)> = RefCell::new((Vec::new(), 32000));
++    static OVERLAY: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
++    static TIMINGS: RefCell<Vec<f64>> = RefCell::new(vec![0.0, 0.0]);
++}
++struct WebAudioSink;
++impl gecko::audio::AudioSink for WebAudioSink {
++    fn set_sample_rate(&mut self, rate: u32) {
++        AUDIO.with(|a| { let mut a=a.borrow_mut(); a.0.clear(); a.1=rate; });
++    }
++    fn push_stereo_i16(&mut self, left:i16, right:i16) {
++        AUDIO.with(|a| {let mut a=a.borrow_mut(); if a.0.len() < a.1 as usize * 2 { a.0.push(left as f32 / 32768.0); a.0.push(right as f32 / 32768.0); }});
++    }
++}
++#[wasm_bindgen]
++pub fn take_audio() -> Vec<f32> { AUDIO.with(|a| std::mem::take(&mut a.borrow_mut().0)) }
++#[wasm_bindgen]
++pub fn audio_sample_rate() -> u32 { AUDIO.with(|a| a.borrow().1) }
++#[wasm_bindgen]
++pub fn set_perf_overlay(enabled:bool) { OVERLAY.with(|v|v.set(enabled)); }
++#[wasm_bindgen]
++pub fn frame_timings() -> Vec<f64> { TIMINGS.with(|v|v.borrow().clone()) }
++
+ const BLIT_SHADER: &str = "
+@@ -326,2 +349,3 @@ impl State {
+ 
++        let emu_start = web_sys::window().unwrap().performance().unwrap().now();
+         // Run emulation (queues GxActions into the WebSink).
+@@ -331,2 +355,3 @@ impl State {
+         emulator.run_until_vsync();
++        let emu_end = web_sys::window().unwrap().performance().unwrap().now();
+ 
+@@ -354,2 +379,7 @@ impl State {
  
 +        // VSync can split a GX draw batch before CopyXfb arrives. Consume its
 +        // vertices before the next frame resets the shared scratch epoch.
@@ -45,12 +85,21 @@ index 6085a00..6f4dd44 100644
 +        let _ = self.gx_renderer.submit_pending(&self.queue);
 +
          let frame = match self.surface.get_current_texture() {
-@@ -575,3 +580,3 @@ impl ApplicationHandler for App {
+@@ -363,2 +393,3 @@ impl State {
+ 
++        if OVERLAY.with(|v|v.get()) {
+         // egui overlay
+@@ -429,2 +460,4 @@ impl State {
+ 
++        }
++        TIMINGS.with(|v| *v.borrow_mut() = vec![emu_end-emu_start, web_sys::window().unwrap().performance().unwrap().now()-emu_end]);
+         frame.present();
+@@ -575,3 +608,3 @@ impl ApplicationHandler for App {
  #[wasm_bindgen]
 -pub fn start_emulator(rom_data: &[u8], filename: String, dsp_irom: Option<Vec<u8>>) {
 +pub fn start_emulator(rom_data: Vec<u8>, filename: String, dsp_irom: Option<Vec<u8>>) {
      console_error_panic_hook::set_once();
-@@ -580,5 +585,9 @@ pub fn start_emulator(rom_data: &[u8], filename: String, dsp_irom: Option<Vec<u8
+@@ -580,5 +613,9 @@ pub fn start_emulator(rom_data: &[u8], filename: String, dsp_irom: Option<Vec<u8
      let mut emulator = if name.ends_with(".bin") || name.ends_with(".ipl") {
 -        GameCube::with_ipl(rom_data, false)
 +        GameCube::with_ipl(&rom_data, false)
@@ -62,7 +111,13 @@ index 6085a00..6f4dd44 100644
 -        let dol = Dol::parse(rom_data.to_vec());
 +        let dol = Dol::parse(rom_data);
          GameCube::with_image(&dol)
-@@ -635,2 +644,6 @@ fn update_pad(pad: &mut PadStatus, key: KeyCode, pressed: bool) {
+@@ -590,2 +627,5 @@ pub fn start_emulator(rom_data: &[u8], filename: String, dsp_irom: Option<Vec<u8
+ 
++    AUDIO.with(|a| *a.borrow_mut() = (Vec::new(), emulator.ai.control.aid_sample_rate_hz()));
++    emulator.audio_sink = Box::new(WebAudioSink);
++
+     let input = HostInput::gc_connected();
+@@ -635,2 +675,6 @@ fn update_pad(pad: &mut PadStatus, key: KeyCode, pressed: bool) {
          KeyCode::ArrowRight => pad.stick_x = if pressed { STICK_MAX } else { STICK_CENTER },
 +        KeyCode::KeyT => pad.substick_y = if pressed { STICK_MAX } else { STICK_CENTER },
 +        KeyCode::KeyG => pad.substick_y = if pressed { STICK_MIN } else { STICK_CENTER },
