@@ -7,7 +7,7 @@
       <stop offset="1" stop-color="#9761f3"/>
     </linearGradient>
   </defs>
-  <rect width="96" height="96" rx="23" fill="#170f24"/>
+  <rect id="tile" width="96" height="96" rx="23" fill="#170f24"/>
   <path d="M13 26a12 12 0 0 1 12-12h11v38a12 12 0 0 0 24 0V14h11a12 12 0 0 1 12 12v26a35 35 0 0 1-70 0Z" fill="url(#shell)"/>
   <g fill="#211332">
     <path d="M22 24h5v5h5v5h-5v5h-5v-5h-5v-5h5Z"/>

@@ -15,11 +15,15 @@ await cp("assets.lock.json", "dist/assets.lock.json");
 await cp("THIRD_PARTY_NOTICES", "dist/THIRD_PARTY_NOTICES");
 await cp("licenses", "dist/licenses", { recursive: true });
 // Keep the header and favicon available in standalone HTML without a network request.
-const logo = (await readFile("src/logo.svg")).toString("base64");
-const shell = (await readFile("src/index.html", "utf8")).replaceAll(
-  "./logo.svg",
-  "data:image/svg+xml;base64," + logo,
-);
+const logo = await readFile("src/logo.svg", "utf8");
+const svgUrl = (svg) =>
+  "data:image/svg+xml;base64," + Buffer.from(svg).toString("base64");
+const shell = (await readFile("src/index.html", "utf8"))
+  .replace("./logo.svg", svgUrl(logo))
+  .replace(
+    "./logo-mark.svg",
+    svgUrl(logo.replace('<rect id="tile"', '<rect display="none"')),
+  );
 await writeFile("dist/index.html", shell);
 // Experimental binaries are opt-in, and never fetched by a normal build.
 try {
