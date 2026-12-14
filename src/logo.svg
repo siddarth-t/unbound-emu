@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <title>UnboundEMU</title>
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2=".84" y2="1">
+      <stop stop-color="#e5ceff"/>
+      <stop offset=".55" stop-color="#c197ff"/>
+      <stop offset="1" stop-color="#9761f3"/>
+    </linearGradient>
+  </defs>
+  <rect width="96" height="96" rx="23" fill="#170f24"/>
+  <path d="M13 26a12 12 0 0 1 12-12h11v38a12 12 0 0 0 24 0V14h11a12 12 0 0 1 12 12v26a35 35 0 0 1-70 0Z" fill="url(#shell)"/>
+  <g fill="#211332">
+    <path d="M22 24h5v5h5v5h-5v5h-5v-5h-5v-5h5Z"/>
+    <circle cx="75" cy="27" r="3.7"/>
+    <circle cx="68" cy="36" r="3.7"/>
+  </g>
+  <path d="M43 29v18l13-9Z" fill="#eadbff"/>
+</svg>

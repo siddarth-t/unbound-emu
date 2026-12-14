@@ -14,7 +14,13 @@ await cp("src/style.css", "dist/style.css");
 await cp("assets.lock.json", "dist/assets.lock.json");
 await cp("THIRD_PARTY_NOTICES", "dist/THIRD_PARTY_NOTICES");
 await cp("licenses", "dist/licenses", { recursive: true });
-await writeFile("dist/index.html", await readFile("src/index.html", "utf8"));
+// Keep the header and favicon available in standalone HTML without a network request.
+const logo = (await readFile("src/logo.svg")).toString("base64");
+const shell = (await readFile("src/index.html", "utf8")).replaceAll(
+  "./logo.svg",
+  "data:image/svg+xml;base64," + logo,
+);
+await writeFile("dist/index.html", shell);
 // Experimental binaries are opt-in, and never fetched by a normal build.
 try {
   const extra = JSON.parse(
@@ -32,6 +38,8 @@ console.log("Built dist/");
 
 const { createHash } = await import("node:crypto");
 const buildId = createHash("sha256")
+  .update(shell)
+  .update(await readFile("dist/style.css"))
   .update(await readFile("dist/app.js"))
   .update(await readFile("dist/assets.lock.json"))
   .digest("hex")

@@ -25,7 +25,9 @@ if (
       ].includes(c),
   )
 )
-  throw Error("Select mgba, desmume, genesis_plus_gx and/or mupen64plus_next");
+  throw Error(
+    "Select mgba, desmume, genesis_plus_gx, mupen64plus_next, panda3ds or gecko",
+  );
 const lock = JSON.parse(await readFile("dist/assets.lock.json", "utf8"));
 lock.assets = lock.assets.filter(
   (a) =>
