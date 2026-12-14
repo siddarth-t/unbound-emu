@@ -29,7 +29,7 @@ For UI, storage or engine changes, close anything using port 4173 and run the br
 npm run test:browser
 ```
 
-For the optional engines, follow the [3DS and GameCube build and test instructions](docs/experimental-consoles.md). State which checks you ran and any limitations in your pull request.
+For the optional engines, follow the [3DS and GameCube build and test instructions](docs/3ds-gamecube.md). State which checks you ran and any limitations in your pull request.
 
 ## Submit a focused change
 

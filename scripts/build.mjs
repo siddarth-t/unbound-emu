@@ -25,10 +25,10 @@ const shell = (await readFile("src/index.html", "utf8"))
     svgUrl(logo.replace('<rect id="tile"', '<rect display="none"')),
   );
 await writeFile("dist/index.html", shell);
-// Experimental binaries are opt-in, and never fetched by a normal build.
+// 3DS and GameCube engines are prepared separately.
 try {
   const extra = JSON.parse(
-    await readFile("public/experimental-assets.json", "utf8"),
+    await readFile("public/optional-assets.json", "utf8"),
   );
   const lock = JSON.parse(await readFile("assets.lock.json", "utf8"));
   for (const asset of extra.assets)

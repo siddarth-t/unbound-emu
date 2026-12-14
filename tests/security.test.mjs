@@ -69,8 +69,8 @@ test("Genesis validates cartridge headers and N64 byte orders share a canonical 
   assert.throws(() => identify("truncated.z64", z64.subarray(0, 4097)));
 });
 
-// Experimental parsers must reject mislabeled and truncated files before a core runs.
-test("experimental formats reject invalid headers and DOL section bounds", () => {
+// 3DS and GameCube parsers must reject mislabeled and truncated files before a core runs.
+test("3DS and GameCube formats reject invalid headers and DOL section bounds", () => {
   assert.throws(() => identify("bad.3ds", new Uint8Array(512)));
   assert.throws(() => identify("bad.3dsx", new Uint8Array(512)));
   const homebrew = new Uint8Array(512);

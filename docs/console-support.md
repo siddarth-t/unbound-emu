@@ -32,4 +32,4 @@ These are the initial single-player bindings. [Local multiplayer](settings.md#lo
 
 For standard consoles, cartridge saves and state slots 0–9 are separate. Available save data depends on the game and core. The N64 tests check save-buffer transfer, while long-term EEPROM, Flash and Controller Pak durability need more testing. Keep an exported backup.
 
-**3DS and GameCube cannot persist game progress.** Their library entries and settings survive a reload, but closing or restarting a game loses the running session. See [experimental limitations and troubleshooting](experimental-consoles.md).
+**3DS and GameCube cannot persist game progress.** Their library entries and settings survive a reload, but closing or restarting a game loses the running session. See [3DS and GameCube troubleshooting](3ds-gamecube.md).

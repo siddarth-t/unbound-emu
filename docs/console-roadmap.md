@@ -1,6 +1,6 @@
 # Console expansion roadmap
 
-The standard build includes GB, GBC, GBA, DS, Genesis and N64. Optional Panda3DS and Gecko builds add experimental 3DS and GameCube support. See the [console guide](console-support.md) for current features. The proposals below have no fixed release dates.
+The standard build includes GB, GBC, GBA, DS, Genesis and N64. Optional Panda3DS and Gecko builds add 3DS and GameCube support. See the [console guide](console-support.md) for current features. The proposals below have no fixed release dates.
 
 ## Phase 0 — release foundation
 
@@ -56,7 +56,7 @@ Phase exit: multi-file imports, durable saves and selective offline exports must
 
 **PSP:** evaluate PPSSPP only after a hosting feasibility test. Current EmulatorJS documentation requires threads; its thread mode needs SharedArrayBuffer and COOP/COEP headers. Our adapter deliberately uses threads:false. A Google Sites embed or local HTML file cannot be assumed to satisfy these requirements. Do not promise PSP until the intended deployment works; if it needs a separate hosted mode, that is a product decision, not a silent loss of offline export. [PSP requirements](https://emulatorjs.org/docs/systems/psp/), [threading and headers](https://emulatorjs.org/docs/options/#ejs_threads).
 
-**Dreamcast** needs a maintained browser engine and a prototype with measured graphics, input and memory use. The [Azahar and Dolphin lab](browser-engine-feasibility.md) documents alternative engines for 3DS and GameCube. Current experimental builds use Panda3DS and Gecko.
+**Dreamcast** needs a maintained browser engine and a prototype with measured graphics, input and memory use. The [Azahar and Dolphin lab](browser-engine-feasibility.md) documents alternative engines for 3DS and GameCube. Current 3DS and GameCube builds use Panda3DS and Gecko.
 
 **Wii, PS2, PS3, Xbox/Xbox 360, Wii U, Switch and PS Vita:** outside the committed browser roadmap. Do not imply support from matching file extensions.
 
@@ -73,4 +73,4 @@ Phase exit: multi-file imports, durable saves and selective offline exports must
 
 ## Next validation priorities
 
-Test clock-sensitive handheld saves, N64 storage, 3DS graphics stability and GameCube disc compatibility. Persistent saves remain a priority for [both experimental engines](experimental-consoles.md). Compare desktop and Chromebook behavior separately.
+Test clock-sensitive handheld saves, N64 storage, 3DS graphics stability and GameCube disc compatibility. Persistent saves remain a priority for [both engines](3ds-gamecube.md). Compare desktop and Chromebook behavior separately.

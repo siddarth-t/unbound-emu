@@ -19,14 +19,9 @@ try {
     buffer: gamecubeInputProbe(),
   });
   await p.getByRole("button", { name: "Play", exact: true }).click();
-  await p.waitForFunction(
-    () =>
-      document
-        .querySelector("#notice")
-        .textContent.startsWith("Experimental engine started"),
-    null,
-    { timeout: 70000 },
-  );
+  await p
+    .locator('#screen iframe[aria-busy="false"]')
+    .waitFor({ timeout: 70000 });
   const f = p.frames().find((f) => f !== p.mainFrame());
   await f.waitForFunction(() => unbound.frames > 30);
   const canvas = f.locator("canvas");
@@ -62,14 +57,9 @@ try {
   await p.keyboard.up("KeyH");
   blue(await pixel());
   await p.locator("#reset").click();
-  await p.waitForFunction(
-    () =>
-      document
-        .querySelector("#notice")
-        .textContent.startsWith("Experimental engine started"),
-    null,
-    { timeout: 70000 },
-  );
+  await p
+    .locator('#screen iframe[aria-busy="false"]')
+    .waitFor({ timeout: 70000 });
   await p.locator("#exit").click();
   console.log(
     "PASS GameCube native C-stick SI reads, opposing-key release and restart",

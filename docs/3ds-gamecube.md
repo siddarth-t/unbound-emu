@@ -1,6 +1,6 @@
-# Experimental 3DS and GameCube
+# Nintendo 3DS and GameCube
 
-These two engines are optional. Both use the main library, per-game keymapping and the offline exporter. The standard installation fetches neither engine. Importing a file alone cannot install the matching engine.
+**High resource use.** 3DS and GameCube share the main library, per-game keymapping and offline exporter. Each requires a separate engine build. Prepare the engines before importing games on a fresh installation.
 
 **Progress is lost on restart or exit.** Neither engine supports persistent game saves, memory cards, save states, fast-forward or automatic cover capture. Use **Set cover** for a custom image. Both support pause, restart, fullscreen and return to the library.
 
@@ -24,24 +24,24 @@ These observations cover specific sequences. They do not establish full-game com
 Build both engines first using the [Panda3DS notes](#source-and-build-provenance) and [Gecko instructions](#gamecube-disc-build). The preparation script expects both local source trees. Run the standard dependency and asset installation from the [README](../README.md#run-locally), then run these commands from the repository root.
 
 ```sh
-node scripts/prepare-experimental.mjs C:/path/to/panda3ds-webxr C:/path/to/gecko
+node scripts/prepare-optional.mjs C:/path/to/panda3ds-webxr C:/path/to/gecko
 npm run build
 npm run export -- mgba desmume genesis_plus_gx mupen64plus_next panda3ds gecko
 npm run dev
 ```
 
-Preparation reads `build-core/AlberWeb.js` and its WASM file from Panda3DS, plus `crates/web/pkg/gecko_web.js` and `gecko_web_bg.wasm` from Gecko. It writes ignored assets under `public/vendor/` and their hashes to `public/experimental-assets.json`. The build merges them into `dist/assets.lock.json`. Check local artifacts against [the tested hashes](../experiments/integrated-engines.lock.json) when reproducing a build.
+Preparation reads `build-core/AlberWeb.js` and its WASM file from Panda3DS, plus `crates/web/pkg/gecko_web.js` and `gecko_web_bg.wasm` from Gecko. It writes ignored assets under `public/vendor/` and their hashes to `public/optional-assets.json`. The build merges them into `dist/assets.lock.json`. Check local artifacts against [the tested hashes](../engines/integrated-engines.lock.json) when reproducing a build.
 
 In **Export HTML**, the optional engines start unchecked. A local export with all six engines covers eight consoles. These builds use separate iframes and ordinary ArrayBuffers without cross-origin isolation. Browser storage limits, graphics support and embedding policies still apply.
 
 ## Run the probes
 
-Keep the server running on port 4173. In a second PowerShell terminal, point `UNBOUND_PANDA_ROOT` at the frontend containing `run/ctr-hello.3dsx`. Without that variable the experimental test skips its 3DS section.
+Keep the server running on port 4173. In a second PowerShell terminal, point `UNBOUND_PANDA_ROOT` at the frontend containing `run/ctr-hello.3dsx`. Without that variable the optional engine test skips its 3DS section.
 
 ```powershell
 $env:UNBOUND_PANDA_ROOT = 'C:/path/to/panda3ds-webxr'
-node scripts/experimental-test.mjs
-node scripts/experimental-test.mjs --offline
+node scripts/optional-cores-test.mjs
+node scripts/optional-cores-test.mjs --offline
 node scripts/gamecube-disc-test.mjs --rvz --offline
 node scripts/gamecube-input-test.mjs --offline
 ```
@@ -71,7 +71,7 @@ The tested Panda3DS build exports miniaudio's unlock notification with C++ linka
 
 The browser entry point now passes ISO/GCM images to image::load_dvd and GameCube::with_ipl_hle. The disc stays mounted; reads use the emulator's DVD interface. This does not merely extract and launch the DOL. Ownership of the incoming ROM buffer transfers into the parser, avoiding a second full-size WASM copy. The adapter releases the temporary JavaScript ROM reference after startup; hashing also avoids an unnecessary JavaScript copy.
 
-Use Gecko revision 91950c6364d8a464d6eb0a666dbf3a6dec24d5bb and apply experiments/gecko-disc.patch with the local Git CLI. Initialize the top-level submodules (recursive Dolphin build dependencies are not needed for this WASM target). The Solstice submodule is 9a44eeb775229e08ee80362e09e9fa29e16a41d0; it supplies the replacement IPL. The Dolphin submodule is 8d2ad1a662472955497e5bb79d7b9ec6999e1f0d; it supplies the free DSP replacement. No proprietary firmware dump was used. Preserve upstream notices; the pinned Solstice checkout has no top-level license file, so confirm redistribution permission for that component before publicly distributing compiled bundles.
+Use Gecko revision 91950c6364d8a464d6eb0a666dbf3a6dec24d5bb and apply engines/gecko-disc.patch with the local Git CLI. Initialize the top-level submodules (recursive Dolphin build dependencies are not needed for this WASM target). The Solstice submodule is 9a44eeb775229e08ee80362e09e9fa29e16a41d0; it supplies the replacement IPL. The Dolphin submodule is 8d2ad1a662472955497e5bb79d7b9ec6999e1f0d; it supplies the free DSP replacement. No proprietary firmware dump was used. Preserve upstream notices; the pinned Solstice checkout has no top-level license file, so confirm redistribution permission for that component before publicly distributing compiled bundles.
 
 Build from crates/web using Rust 1.96.0 and wasm-bindgen CLI 0.2.118, matching Cargo.lock. Add the wasm32-unknown-unknown Rust target. Set CC_wasm32_unknown_unknown and AR_wasm32_unknown_unknown to the local Emscripten SDK's clang and llvm-ar (the tested SDK is 7.0.1). Then run:
 
@@ -80,7 +80,7 @@ cargo +1.96.0 build --locked --release --target wasm32-unknown-unknown
 wasm-bindgen --target web --out-dir pkg --out-name gecko_web target/wasm32-unknown-unknown/release/web.wasm
 ```
 
-The prepare command now requires this local Gecko build and does not fetch the old DOL-only public binary. experiments/integrated-engines.lock.json records tested artifact hashes. The public Gecko hashes above describe the earlier DOL-only experiment.
+The prepare command now requires this local Gecko build and does not fetch the old DOL-only public binary. engines/integrated-engines.lock.json records tested artifact hashes. The public Gecko hashes above describe the earlier DOL-only build.
 
 Raw ISO/GCM imports validate magic, apploader and executable bounds, FST names/directories and file bounds before calling WASM. Wii, archives and oversized files remain unsupported. RVZ support is described below. The maximum accepted file size is 1,459,978,240 bytes; this permits full-size GameCube images but does not establish that a particular browser has sufficient memory. Expect several GiB of working memory and possible quota/allocation failures on constrained devices.
 
@@ -106,7 +106,7 @@ scripts/gamecube-memory-test.mjs is an opt-in allocation regression using the or
 
 ## Recovery, layout and controller updates
 
-Restart now recreates the experimental engine after a fatal error. Failed engines cannot resume; the library remains available. 3DS settings offer vertical and side-by-side screens with layout-aware bottom-screen touch input. Pointer capture loss releases touch, and the temporary ROM buffer is released after writing the engine file. The separate shader compatibility workaround is described below.
+Restart now recreates the engine after a fatal error. Failed engines cannot resume; the library remains available. 3DS settings offer vertical and side-by-side screens with layout-aware bottom-screen touch input. Pointer capture loss releases touch, and the temporary ROM buffer is released after writing the engine file. The separate shader compatibility workaround is described below.
 
 The locally rebuilt GameCube engine adds C-stick keyboard directions (T/G/F/H). Opposing directions neutralize an axis; releasing one restores the remaining held direction. The reproducible source patch and engine hashes include this change. Only one GameCube controller is currently supported.
 
@@ -138,4 +138,4 @@ The optimized local Sonic audio run completed the same scripted observation with
 
 The 3DS adapter transfers the imported byte buffer to Emscripten MEMFS instead of allocating another full-ROM copy. For the 512 MiB Mario test file this avoids a 512 MiB duplicate at that handoff. The loader releases its own reference after handing ownership to the iframe, and repeated application of an unchanged screen layout no longer resizes/clears the canvas or resets touch. Offline tests verify shared buffer ownership and that unchanged layouts make no native layout call. These are memory/startup and settings-path improvements, not a measured gameplay FPS gain.
 
-A player reported working 3DS gameplay after the compatibility fix. This is recorded separately from the automated Mario startup sequence. 3DS remains experimental because persistent game saves and save states are still absent and compatibility beyond the tested game is not established.
+A player reported working 3DS gameplay after the compatibility fix. This is recorded separately from the automated Mario startup sequence. 3DS has no persistent saves or save states. Compatibility varies by game and device.

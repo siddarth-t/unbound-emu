@@ -3,9 +3,9 @@ import type { Game } from "./types";
 import { assetBytes, getLock, byteBuffer } from "../assets";
 import { consoleById } from "../registry";
 
-// Experimental engines expose fewer features than EmulatorJS. Unsupported
+// Panda3DS and Gecko expose fewer features than EmulatorJS. Unsupported
 // operations fail explicitly; no synthetic save data is ever produced.
-export class ExperimentalAdapter {
+export class OptionalCoreAdapter {
   frame?: HTMLIFrameElement;
   private abort = new AbortController();
   runtime?: { paused: boolean };
@@ -24,7 +24,7 @@ export class ExperimentalAdapter {
       const asset = assets.find((a) => a.path === `cores/${core}-${suffix}`);
       if (!asset)
         throw Error(
-          "Experimental engine files are missing. Run scripts/prepare-experimental.mjs and rebuild, or use an export containing this console.",
+          "This build is missing the console engine. Use an export that includes it or run scripts/prepare-optional.mjs and rebuild.",
         );
       const url = URL.createObjectURL(
         new Blob([byteBuffer(await assetBytes(asset, this.abort.signal))], {
@@ -37,18 +37,19 @@ export class ExperimentalAdapter {
     const js = await get("loader.js", "text/javascript");
     const wasm = await get("wasm.data", "application/wasm");
     const frame = (this.frame = document.createElement("iframe"));
-    frame.title = game.title + " experimental player";
+    frame.title = game.title + " player";
+    frame.setAttribute("aria-busy", "true");
     frame.allow = "autoplay; fullscreen; gamepad";
     frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
     frame.srcdoc =
-      '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#08060b;color:#e5c5ff;height:100%;font:14px sans-serif}canvas{display:block;max-width:100%;max-height:100%;margin:auto;object-fit:contain}#status{position:absolute;bottom:0;left:0;background:#20132eee;padding:8px;pointer-events:none}</style></head><body><div id="status">Starting experimental engine…</div></body></html>';
+      '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#08060b;color:#e5c5ff;height:100%;font:14px sans-serif}canvas{display:block;max-width:100%;max-height:100%;margin:auto;object-fit:contain}#status{position:absolute;bottom:0;left:0;background:#20132eee;padding:8px;pointer-events:none}#status:empty{display:none}</style></head><body><div id="status">Starting game…</div></body></html>';
     await new Promise<void>((resolve, reject) => {
       let settled = false;
       const timer = setTimeout(
         () =>
           finish(
             Error(
-              "Experimental startup timed out. This device or game may be unsupported.",
+              "Game startup timed out. This device or game may be unsupported.",
             ),
           ),
         60000,
@@ -147,7 +148,7 @@ if(u.core === 'gecko') {
   u.rom = null; // The rebuilt engine owns its disc bytes; release the JS copy.
   const ready = setInterval(() => {
     const canvas = document.querySelector('canvas');
-    if(canvas) { clearInterval(ready); canvas.tabIndex=0; canvas.focus(); status.textContent='Experimental GameCube · ISO/GCM/RVZ/DOL · No persistent saves'; u.started(); }
+    if(canvas) { clearInterval(ready); canvas.tabIndex=0; canvas.focus(); status.textContent=''; u.started(); }
   }, 100);
 } else {
   const canvas = document.createElement('canvas'); canvas.id='gl'; canvas.width=u.screenLayout==='horizontal'?720:400; canvas.height=u.screenLayout==='horizontal'?240:480; canvas.tabIndex=0; document.body.append(canvas);
@@ -181,7 +182,7 @@ if(u.core === 'gecko') {
       canvas.onpointermove=e=>{if(e.buttons)touch(e,true)};
       canvas.onpointerup=e=>touch(e,false); canvas.onpointercancel=e=>touch(e,false); canvas.onlostpointercapture=e=>touch(e,false);
       const step=()=>{ if(u.failed)return; if(!u.paused) { try {if(!M._web_frame())throw Error('Core stopped');u.frames++;}catch(e){u.fail(String(e));return;} } requestAnimationFrame(step); };
-      requestAnimationFrame(step); canvas.focus(); status.textContent='Experimental 3DS · A blank screen may mean incompatibility · No save persistence'; u.started();
+      requestAnimationFrame(step); canvas.focus(); status.textContent=''; u.started();
     }catch(e){u.fail(String(e));}
   }};
   const script=document.createElement('script'); script.src=u.js; script.onerror=()=>u.fail('Cannot load 3DS engine'); document.body.append(script);
@@ -194,6 +195,7 @@ if(u.core === 'gecko') {
     });
     this.abort.signal.throwIfAborted();
     this.runtime = { paused: false };
+    frame.setAttribute("aria-busy", "false");
   }
   isPaused() {
     return !!this.win?.unbound?.paused;
@@ -286,13 +288,13 @@ if(u.core === 'gecko') {
     return null;
   }
   state(): Uint8Array {
-    throw Error("Experimental engines do not support save states yet");
+    throw Error("Save states are unavailable on this console");
   }
   restore(_data: Uint8Array) {
-    throw Error("Experimental engines do not support save states yet");
+    throw Error("Save states are unavailable on this console");
   }
   reset() {
-    throw Error("Exit and reopen this experimental game to restart");
+    throw Error("Exit and reopen this game to restart");
   }
   volume(value: number) {
     this.win?.unbound?.audio?.volume(value);
@@ -301,9 +303,7 @@ if(u.core === 'gecko') {
   touchControls(_value: string) {}
   dsLayout(_value: string) {}
   async screenshot(): Promise<Blob> {
-    throw Error(
-      "Automatic covers are unavailable for experimental engines; use Set cover",
-    );
+    throw Error("Choose Set cover to add an image for this console");
   }
   dispose() {
     this.abort.abort();

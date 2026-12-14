@@ -44,7 +44,7 @@ export function startEngineLab({
           "Content-Type": "text/html; charset=utf-8",
         });
         res.end(
-          "<!doctype html><title>UnboundEMU engine lab</title><h1>UnboundEMU engine lab</h1><p>Experimental upstream players. Saves and controls are separate from the main library.</p>" +
+          "<!doctype html><title>UnboundEMU engine lab</title><h1>UnboundEMU engine lab</h1><p>Standalone upstream players. Saves and controls are separate from the main library.</p>" +
             Object.keys(roots)
               .map((k) => `<p><a href="/${k}/">${k}</a></p>`)
               .join(""),

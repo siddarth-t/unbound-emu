@@ -1,4 +1,4 @@
-// Self-contained: serialized into the experimental engine iframe.
+// Self-contained: serialized into the GameCube iframe.
 export function createGameCubeAudio() {
   const context = new AudioContext();
   const gain = context.createGain();

@@ -1,8 +1,8 @@
 # Hosted browser-engine feasibility
 
-Update: non-threaded Panda3DS and Gecko now have experimental main-library adapters and optional single-file export. See [current capabilities and limitations](experimental-consoles.md). The hosted Azahar/Dolphin investigation below describes different engines.
+Update: non-threaded Panda3DS and Gecko now have integrated players and optional single-file export. See [current capabilities and limitations](3ds-gamecube.md). The hosted Azahar/Dolphin investigation below describes different engines.
 
-Measured December 3, 2026. This is an optional local experiment, not released console support.
+Measured December 3, 2026. These results describe separate browser ports tested in a local lab.
 
 ## Decision
 
@@ -22,7 +22,7 @@ Local screenshots and JSON measurements are written to ignored .artifacts/engine
 
 ## Reproduce
 
-Clone the external engines with the local Git CLI into separate directories. The measured revisions and WASM hashes are in experiments/browser-engines.lock.json. Do not substitute current main without repeating validation.
+Clone the external engines with the local Git CLI into separate directories. The measured revisions and WASM hashes are in engines/browser-engines.lock.json. Do not substitute current main without repeating validation.
 
 - wasm-dolphin checkout: 08570dc95cc793688fae58d59678f5c2882bffaf. Its committed core is sufficient for the probe.
 - gaemboy-3ds-web: fetch the gh-pages branch and check out build commit 0441d8f in a separate worktree. SOURCE.txt identifies source revision 4e7b35f99338ca0f5be579e2819ca40c32b8d70b. The build includes the documented, redistributable Craftus Reloaded demo.
@@ -36,7 +36,7 @@ node scripts/engine-lab-test.mjs
 node scripts/engine-lab.mjs
 ```
 
-Open http://127.0.0.1:4188/. The server listens only on loopback, serves the supplied directories and dist/, and adds COOP: same-origin / COEP: require-corp. /app/ is the current app; /3ds/ and /gamecube/ are upstream experimental players with their own UI/storage. This is intentionally opt-in and excluded from the normal browser suite: it needs separately fetched engines and licensed homebrew. No binaries or homebrew were copied into this repository.
+Open http://127.0.0.1:4188/. The server listens only on loopback, serves the supplied directories and dist/, and adds COOP: same-origin / COEP: require-corp. /app/ is the current app; /3ds/ and /gamecube/ are standalone upstream players with their own UI/storage. This is intentionally opt-in and excluded from the normal browser suite: it needs separately fetched engines and licensed homebrew. No binaries or homebrew were copied into this repository.
 
 ## Work before normal library support
 
@@ -51,4 +51,4 @@ Open http://127.0.0.1:4188/. The server listens only on loopback, serves the sup
 
 [GAEMBOY 3DS Web](https://github.com/DomenicoGonnelli/gaemboy-3ds-web) is an Azahar/Citra-derived GPLv3-or-later browser port. Its build records source in SOURCE.txt and pins Azahar plus patches in the source tree. The homebrew is [Craftus Reloaded](https://github.com/RSDuck/craftus_reloaded), by Kemal Afzal (RSDuck), MIT, with XSSheep textures under CC BY-SA; the external build retains its notices.
 
-[wasm-dolphin](https://github.com/dougchansan/wasm-dolphin) is an experimental Dolphin-derived GPLv2-or-later browser port. Its provenance directory records upstream Dolphin revision and patch hashes. Our lab references those files in the separate checkout without copying or modifying them.
+[wasm-dolphin](https://github.com/dougchansan/wasm-dolphin) is a Dolphin-derived GPLv2-or-later browser port. Its provenance directory records upstream Dolphin revision and patch hashes. Our lab references those files in the separate checkout without copying or modifying them.

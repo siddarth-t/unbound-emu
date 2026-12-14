@@ -1,5 +1,5 @@
 {
-  "description": "Tested local Panda3DS build and Gecko with experiments/gecko-disc.patch (ISO/GCM/RVZ); see docs/experimental-consoles.md.",
+  "description": "Tested local Panda3DS build and Gecko with engines/gecko-disc.patch (ISO/GCM/RVZ); see docs/3ds-gamecube.md.",
   "assets": [
     {
       "path": "cores/panda3ds-loader.js",

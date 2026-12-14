@@ -8,7 +8,7 @@ Hosting a build makes every file in its output directory accessible to visitors.
 
 ## Offline HTML
 
-**Export HTML** lists prepared engines. The three Game Boy systems share one checkbox. Prepared experimental engines start unchecked. The command line also supports selecting engines.
+**Export HTML** lists prepared engines. The three Game Boy systems share one checkbox. 3DS and GameCube start unchecked. The command line also supports selecting engines.
 
 ```sh
 npm run export -- mgba
@@ -43,8 +43,8 @@ The repository contains the application source, build instructions and asset man
 | --- | --- | --- |
 | EmulatorJS 4.2.3 and four standard cores | [Pinned files and SHA-256 values](../assets.lock.json), [upstream notices](../THIRD_PARTY_NOTICES) | Match each shipped binary, including legacy variants, to the exact source, patches, build scripts and dependencies. Check the [embedded revision matches](#standard-engine-source-references) against complete build records. Obtain build records or rebuild from pinned source and retest. |
 | Genesis Plus GX | [Custom license](../licenses/genesis_plus_gx.txt) | Check the noncommercial restriction and source requirements for modified versions before including this core. |
-| Panda3DS | [Build notes](experimental-consoles.md#source-and-build-provenance) and [tested hashes](../experiments/integrated-engines.lock.json) | Preserve the actual frontend patches, local correction, core and submodule sources with reproducible build instructions. |
-| Gecko | [Local patch](../experiments/gecko-disc.patch) and [build notes](experimental-consoles.md#gamecube-disc-build) | Confirm redistribution rights for the Solstice replacement IPL and retain the matching submodule sources and notices. |
+| Panda3DS | [Build notes](3ds-gamecube.md#source-and-build-provenance) and [tested hashes](../engines/integrated-engines.lock.json) | Preserve the actual frontend patches, local correction, core and submodule sources with reproducible build instructions. |
+| Gecko | [Local patch](../engines/gecko-disc.patch) and [build notes](3ds-gamecube.md#gamecube-disc-build) | Confirm redistribution rights for the Solstice replacement IPL and retain the matching submodule sources and notices. |
 
 For each proposed build, inventory the actual shipped files, verify hashes and licenses, and make the matching source available together with build instructions. See [GPLv3 section 6](https://www.gnu.org/licenses/gpl-3.0.html#section6) and the [component notices](../THIRD_PARTY_NOTICES). A link to a project's default branch cannot identify a particular binary.
 

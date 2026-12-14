@@ -1,5 +1,5 @@
 // Opt-in preparation from local, documented Panda3DS and patched Gecko builds.
-// See docs/experimental-consoles.md for source, patches and redistribution notes.
+// See docs/3ds-gamecube.md for source, patches and redistribution notes.
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
@@ -48,9 +48,9 @@ for (const [name, bytes, url] of specs) {
   });
 }
 await writeFile(
-  "public/experimental-assets.json",
+  "public/optional-assets.json",
   JSON.stringify({ assets }, null, 2) + "\n",
 );
 console.log(
-  "Prepared experimental cores. Rebuild and explicitly select them in Export HTML.",
+  "Prepared 3DS and GameCube cores. Rebuild and explicitly select them in Export HTML.",
 );

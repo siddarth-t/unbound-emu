@@ -6,7 +6,7 @@ export function identify(name: string, bytes: Uint8Array) {
   let c = consoles.find((c) => c.extensions.includes(ext || ""));
   if (!c)
     throw Error(
-      "Import a supported cartridge, decrypted 3DS file, or GameCube .dol executable. GameCube ISO/GCM/RVZ discs are experimental.",
+      "Choose a supported cartridge, 3DS homebrew or decrypted game, or a GameCube DOL, ISO, GCM or RVZ file.",
     );
   if (bytes.length < c.screens.length * 192 || bytes.length > c.maxBytes)
     throw Error("ROM size is outside supported limits.");

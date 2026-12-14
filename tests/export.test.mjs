@@ -23,7 +23,7 @@ test("registry has unique ids, known assets and screen metadata", async () => {
   assert.equal(new Set(consoles.map((c) => c.id)).size, consoles.length);
   for (const c of consoles) {
     assert.ok(c.screens.every((s) => s.width > 0 && s.height > 0));
-    if (c.experimental) {
+    if (c.optionalCore) {
       assert.ok(["panda3ds", "gecko"].includes(c.core));
       assert.equal(c.capabilities.states, false);
     } else

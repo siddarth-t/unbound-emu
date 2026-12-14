@@ -29,7 +29,7 @@ Open [127.0.0.1:4173](http://127.0.0.1:4173) and keep the terminal open. Choose 
 
 ## Consoles
 
-The standard build supports six consoles through four engines. The two experimental engines require [separate local builds](docs/experimental-consoles.md#prepare-the-optional-engines).
+The standard build supports six consoles through four engines. 3DS and GameCube require [separate local builds](docs/3ds-gamecube.md#prepare-the-optional-engines).
 
 | Console | Engine | Accepted files | Build |
 | --- | --- | --- | --- |
@@ -39,10 +39,10 @@ The standard build supports six consoles through four engines. The two experimen
 | Nintendo DS | DeSmuME | `.nds` | Standard |
 | Sega Genesis / Mega Drive | Genesis Plus GX | `.md`, `.gen`, `.bin` | Standard |
 | Nintendo 64 | Mupen64Plus-Next | `.z64`, `.v64`, `.n64` | Standard |
-| Nintendo 3DS | Panda3DS | `.3dsx`, decrypted `.3ds`, `.cci`, `.cxi` | Experimental |
-| Nintendo GameCube | Gecko | `.dol`, `.iso`, `.gcm`, `.rvz` (Zstd or uncompressed) | Experimental |
+| Nintendo 3DS | Panda3DS | `.3dsx`, decrypted `.3ds`, `.cci`, `.cxi` | Optional · High resource use |
+| Nintendo GameCube | Gecko | `.dol`, `.iso`, `.gcm`, `.rvz` (Zstd or uncompressed) | Optional · High resource use |
 
-**3DS and GameCube have no persistent saves, save states or fast-forward.** They can use several GiB of memory and may run slowly or fail to start. See [controls and format limits](docs/console-support.md) and [tested examples](docs/experimental-consoles.md) before playing.
+**3DS and GameCube have no persistent saves, save states or fast-forward.** They can use several GiB of memory and may run slowly or fail to start. See [controls and format limits](docs/console-support.md) and [tested examples](docs/3ds-gamecube.md) before playing.
 
 ## Library and controls
 

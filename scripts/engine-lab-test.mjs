@@ -7,7 +7,7 @@ import { startEngineLab } from "./engine-lab.mjs";
 if (!process.env.UNBOUND_3DS_ROOT || !process.env.UNBOUND_GAMECUBE_ROOT)
   throw Error("Set both engine roots; see docs/browser-engine-feasibility.md");
 const lock = JSON.parse(
-  await readFile("experiments/browser-engines.lock.json", "utf8"),
+  await readFile("engines/browser-engines.lock.json", "utf8"),
 );
 for (const [key, root] of [
   ["threeDS", process.env.UNBOUND_3DS_ROOT],

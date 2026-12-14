@@ -21,10 +21,11 @@ import {
   stateEnvelope,
   readState,
 } from "./security";
-import { ExperimentalAdapter } from "./core/experimental";
+import { OptionalCoreAdapter } from "./core/optional";
 import { EmulatorAdapter } from "./core/emulatorjs";
 import { getLock, forCores } from "./assets";
 import { exportHtml, download } from "./export";
+const resourceLabel = "High resource use";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const input = (id: string) => $(id) as HTMLInputElement;
@@ -32,7 +33,7 @@ const select = (id: string) => $(id) as HTMLSelectElement;
 let coverGame: Game | undefined;
 let games: Game[] = [];
 let active: Game | undefined;
-let adapter: EmulatorAdapter | ExperimentalAdapter | undefined;
+let adapter: EmulatorAdapter | OptionalCoreAdapter | undefined;
 let favoriteOnly = false;
 let paused = false;
 let loading = false;
@@ -123,7 +124,7 @@ const keyboard = new KeyboardInput(() =>
 function syncPauseState() {
   if (!adapter?.runtime) return;
   paused = adapter.isPaused();
-  const failed = adapter instanceof ExperimentalAdapter && adapter.failed();
+  const failed = adapter instanceof OptionalCoreAdapter && adapter.failed();
   ($("pause") as HTMLButtonElement).disabled = failed;
   $("pause").textContent = paused ? "Resume" : "Pause";
   adapter.syncResumePrompt();
@@ -137,7 +138,7 @@ function applyAudio() {
     );
 }
 function setSpeedEnabled(enabled: boolean) {
-  if (active && consoleById(active.console).experimental) enabled = false;
+  if (active && consoleById(active.console).optionalCore) enabled = false;
   speedEnabled = enabled;
   input("speedToggle").checked = enabled;
   $("speedStatus").textContent = enabled
@@ -161,7 +162,7 @@ function applySettings(resetSlot = false) {
     adapter.touchControls(String(currentSettings.touchControls));
     if (adapter instanceof EmulatorAdapter)
       adapter.performance(currentSettings);
-    if (adapter instanceof ExperimentalAdapter)
+    if (adapter instanceof OptionalCoreAdapter)
       adapter.layout(String(currentSettings.threeDsLayout));
     if (active.console === "nds")
       adapter.dsLayout(String(currentSettings.dsLayout));
@@ -180,7 +181,7 @@ function applySettings(resetSlot = false) {
     ).flat();
     $("controls").textContent =
       bindings.join(" · ") +
-      (consoleById(active.console).experimental
+      (consoleById(active.console).optionalCore
         ? " · Pause: " + keyLabel(currentSettings["hotkey.pause"])
         : " · Fast-forward: " + keyLabel(currentSettings["hotkey.speed"]));
   }
@@ -281,10 +282,10 @@ function render() {
     } else {
       art.textContent = game.console.toUpperCase();
     }
-    if (consoleById(game.console).experimental) {
+    if (consoleById(game.console).optionalCore) {
       const badge = document.createElement("span");
-      badge.className = "experimental-badge";
-      badge.textContent = "Experimental · High resource use";
+      badge.className = "resource-badge";
+      badge.textContent = resourceLabel;
       art.append(badge);
     }
     const title = document.createElement("h2");
@@ -394,7 +395,7 @@ async function launch(game: Game) {
   if (loading) return;
   const sequence = ++launchSequence;
   const cancelled = () => sequence !== launchSequence;
-  let instance: EmulatorAdapter | ExperimentalAdapter | undefined;
+  let instance: EmulatorAdapter | OptionalCoreAdapter | undefined;
   loading = true;
   active = game;
   $("stats").textContent = "";
@@ -405,10 +406,10 @@ async function launch(game: Game) {
   $("title").textContent = game.title;
   const c = consoleById(game.console);
   $("system").textContent =
-    c.name + (c.experimental ? " · Experimental · High resource use" : "");
-  $("experimentalWarning").hidden = !c.experimental;
-  $("experimentalWarning").textContent = c.experimental
-    ? "Experimental · High CPU and memory use. May be slow or fail on Chromebooks. Save persistence, save states and fast-forward are not supported yet. " +
+    c.name + (c.optionalCore ? " · " + resourceLabel : "");
+  $("resourceWarning").hidden = !c.optionalCore;
+  $("resourceWarning").textContent = c.optionalCore
+    ? "Progress is lost on restart or exit. Save states and fast-forward are unavailable. " +
       c.controls
     : "";
   for (const id of [
@@ -423,11 +424,11 @@ async function launch(game: Game) {
     "speedToggle",
     "volume",
   ]) {
-    ($(id) as HTMLButtonElement).disabled = !!c.experimental;
-    $(id).title = c.experimental ? "Unavailable for experimental engines" : "";
+    ($(id) as HTMLButtonElement).disabled = !!c.optionalCore;
+    $(id).title = c.optionalCore ? "Unavailable on this console" : "";
   }
   ($("volume") as HTMLInputElement).disabled =
-    !!c.experimental && c.id !== "gamecube";
+    !!c.optionalCore && c.id !== "gamecube";
   if (c.id === "gamecube") $("volume").title = "";
   ($("pause") as HTMLButtonElement).disabled = false;
   ($("reset") as HTMLButtonElement).disabled = false;
@@ -449,8 +450,8 @@ async function launch(game: Game) {
     if (!rom) throw Error("Stored ROM is missing");
     const saved = await store.get<Uint8Array>("saves", game.id);
     if (cancelled()) return;
-    instance = c.experimental
-      ? new ExperimentalAdapter(
+    instance = c.optionalCore
+      ? new OptionalCoreAdapter(
           $("screen"),
           Boolean(currentSettings.softwareVertex),
           String(currentSettings.threeDsLayout),
@@ -471,11 +472,7 @@ async function launch(game: Game) {
     applySettings(true);
     lastBackup = performance.now();
     syncPauseState();
-    notice(
-      c.experimental
-        ? "Experimental engine started. If the screen stays blank, this game may be incompatible. Exit remains available."
-        : "",
-    );
+    notice("");
   } catch (e) {
     if (cancelled()) {
       instance?.dispose();
@@ -602,7 +599,7 @@ $("pause").onclick = handle(async () => {
 });
 $("reset").onclick = handle(async () => {
   const game = requireGame();
-  if (adapter instanceof ExperimentalAdapter) {
+  if (adapter instanceof OptionalCoreAdapter) {
     await launch(game);
     return;
   }
@@ -710,17 +707,15 @@ $("settings").onclick = handle(async () => {
     const check = document.createElement("input");
     check.type = "checkbox";
     check.value = c.core;
-    check.checked = true;
     check.onchange = handle(exportSize);
-    check.checked = !c.experimental;
+    check.checked = !c.optionalCore;
     label.append(
       check,
       document.createTextNode(
         consoles
           .filter((other) => other.core === c.core)
           .map((other) => other.name)
-          .join(" / ") +
-          (c.experimental ? " · Experimental · High resource use" : ""),
+          .join(" / ") + (c.optionalCore ? " · " + resourceLabel : ""),
       ),
     );
     $("exportConsoles").append(label);
@@ -757,8 +752,8 @@ setInterval(() => {
     const frames = adapter.frames();
     $("stats").textContent =
       consoleById(active.console).core +
-      (consoleById(active.console).experimental
-        ? " · Experimental\nRender ticks: "
+      (consoleById(active.console).optionalCore
+        ? " · " + resourceLabel + "\nRender ticks: "
         : " · EmulatorJS 4.2.3\nFrames executed: ") +
       frames +
       "\nFrames / second: " +

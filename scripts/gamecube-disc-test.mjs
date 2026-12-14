@@ -43,14 +43,9 @@ try {
       }),
     });
     await card.getByRole("button", { name: "Play", exact: true }).click();
-    await page.waitForFunction(
-      () =>
-        document
-          .querySelector("#notice")
-          .textContent.startsWith("Experimental engine started"),
-      null,
-      { timeout: 70000 },
-    );
+    await page
+      .locator('#screen iframe[aria-busy="false"]')
+      .waitFor({ timeout: 70000 });
     const frame = page.frames().find((f) => f !== page.mainFrame());
     await frame.waitForFunction(() => unbound.frames > 25);
     const png = await frame.locator("canvas").screenshot();

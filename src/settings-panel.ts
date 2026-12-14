@@ -69,9 +69,9 @@ export class SettingsPanel {
     dialog.showModal();
   }
   private render() {
-    const experimental =
-      !!this.game && !!consoleById(this.game.console).experimental;
-    if (experimental && ["Audio", "Saves"].includes(this.section))
+    const optionalCore =
+      !!this.game && !!consoleById(this.game.console).optionalCore;
+    if (optionalCore && ["Audio", "Saves"].includes(this.section))
       this.section = "Keymapping";
     const tabs = document.getElementById("settingsTabs")!;
     tabs.replaceChildren();
@@ -83,7 +83,7 @@ export class SettingsPanel {
       "Saves",
       "Keymapping",
     ]) {
-      if (experimental && ["Audio", "Saves", "Performance"].includes(section))
+      if (optionalCore && ["Audio", "Saves", "Performance"].includes(section))
         continue;
       const b = document.createElement("button");
       b.type = "button";
@@ -186,7 +186,7 @@ export class SettingsPanel {
         d.section === this.section &&
         (d.player === undefined ||
           d.player === (this.keySection === "shared" ? 0 : this.player)) &&
-        (!experimental ||
+        (!optionalCore ||
           !!d.console ||
           ["pauseHidden", "showStats", "hotkey.pause"].includes(d.id)) &&
         (this.section !== "Keymapping" ||

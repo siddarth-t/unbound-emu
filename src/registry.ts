@@ -144,12 +144,12 @@ export const consoles: ConsoleManifest[] = [
       { id: "circle_right", label: "Circle right", key: "KeyL", input: 65539 },
     ],
     screens: [{ width: 400, height: 480 }],
-    bios: "Experimental engine; no proprietary firmware included",
+    bios: "No proprietary firmware included",
     controls:
-      "Decrypted games / homebrew only. No persistent saves; experimental audio may stutter.",
-    version: "experimental-1",
+      "Use decrypted games or homebrew. Audio may stutter on slower devices.",
+    version: "panda3ds-1",
     standalone: true,
-    experimental: true,
+    optionalCore: true,
     capabilities: { states: false, touch: true, debug: false },
   },
   {
@@ -183,12 +183,12 @@ export const consoles: ConsoleManifest[] = [
       })),
     ],
     screens: [{ width: 400, height: 480 }],
-    bios: "Experimental engine; no proprietary firmware included",
+    bios: "No proprietary firmware included",
     controls:
-      "Experimental ISO/GCM, RVZ (Zstd/uncompressed), and DOL. Large discs can require several GiB of memory. No persistent saves. Audio may stutter at low emulation speeds.",
-    version: "experimental-2",
+      "Large discs can require several GiB of memory. Audio may stutter at low speeds.",
+    version: "gecko-2",
     standalone: true,
-    experimental: true,
+    optionalCore: true,
     capabilities: { states: false, touch: false, debug: false },
   },
 ];

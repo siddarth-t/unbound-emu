@@ -14,14 +14,9 @@ try {
   await p
     .getByRole("button", { name: "Play", exact: true })
     .click({ timeout: 120000 });
-  await p.waitForFunction(
-    () =>
-      document
-        .querySelector("#notice")
-        .textContent.startsWith("Experimental engine started"),
-    null,
-    { timeout: 120000 },
-  );
+  await p
+    .locator('#screen iframe[aria-busy="false"]')
+    .waitFor({ timeout: 120000 });
   const f = p.frames().find((f) => f !== p.mainFrame());
   await f.locator("canvas").click();
   await p.waitForTimeout(30000);

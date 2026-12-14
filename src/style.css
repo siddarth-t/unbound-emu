@@ -495,7 +495,7 @@ select:disabled {
   font-size: 0.9rem;
 }
 
-.experimental-badge {
+.resource-badge {
   position: absolute;
   bottom: 6px;
   left: 6px;
@@ -506,7 +506,7 @@ select:disabled {
   font: 12px sans-serif;
   letter-spacing: normal;
 }
-.experimental-warning {
+.resource-warning {
   padding: 12px;
   border: 1px solid #bd86ef;
   border-radius: 8px;

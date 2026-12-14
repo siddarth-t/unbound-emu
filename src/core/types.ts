@@ -19,7 +19,7 @@ export interface ConsoleManifest {
   buttons: { id: string; label: string; input: number; key: string }[];
   version: string;
   standalone: boolean;
-  experimental?: boolean;
+  optionalCore?: boolean;
   capabilities: { states: boolean; touch: boolean; debug: boolean };
 }
 export interface Game {

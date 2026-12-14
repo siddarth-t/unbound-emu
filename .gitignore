@@ -4,7 +4,7 @@ node_modules/
 dist/
 .artifacts/
 public/vendor/
-public/experimental-assets.json
+public/*-assets.json
 UnboundEMU*.html
 *.wasm
 .env*

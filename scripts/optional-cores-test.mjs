@@ -17,20 +17,37 @@ try {
     );
     await p.context().setOffline(true);
   } else await p.goto("http://127.0.0.1:4173");
+  await p.locator("#settings").click();
+  await p.locator("#exportDialog").waitFor();
+  const labels = await p.locator("#exportConsoles label").allTextContents();
+  assert.deepEqual(
+    labels.filter((label) => label.includes("High resource use")),
+    [
+      "Nintendo 3DS · High resource use",
+      "Nintendo GameCube · High resource use",
+    ],
+  );
+  await p.locator("#closeExport").click();
   const bytes = gamecubeProbe();
   await p.locator("#roms").setInputFiles({
     name: "probe.dol",
     mimeType: "application/octet-stream",
     buffer: bytes,
   });
+  const badge = p.locator(".card .resource-badge");
+  await badge.waitFor();
+  assert.equal(await badge.textContent(), "High resource use");
   await p.getByRole("button", { name: "Play", exact: true }).click();
-  await p.waitForFunction(
-    () =>
-      document
-        .querySelector("#notice")
-        .textContent.startsWith("Experimental engine started"),
-    null,
-    { timeout: 70000 },
+  await p
+    .locator('#screen iframe[aria-busy="false"]')
+    .waitFor({ timeout: 70000 });
+  assert.equal(
+    await p.locator("#system").textContent(),
+    "Nintendo GameCube · High resource use",
+  );
+  assert.match(
+    await p.locator("#resourceWarning").textContent(),
+    /Progress is lost/,
   );
   let f = p.frames().find((f) => f !== p.mainFrame());
   await f.waitForFunction(() => window.unbound.frames > 20);
@@ -80,15 +97,14 @@ try {
       })
       .getByRole("button", { name: "Play", exact: true })
       .click();
-    await p.waitForFunction(
-      () =>
-        document
-          .querySelector("#notice")
-          .textContent.startsWith("Experimental engine started"),
-      null,
-      { timeout: 70000 },
-    );
+    await p
+      .locator('#screen iframe[aria-busy="false"]')
+      .waitFor({ timeout: 70000 });
     f = p.frames().find((f) => f !== p.mainFrame());
+    assert.equal(
+      await p.locator("#system").textContent(),
+      "Nintendo 3DS · High resource use",
+    );
     await f.waitForFunction(() => unbound.frames > 120);
     assert.equal(await f.evaluate(() => unbound.softwareVertex), true);
     assert.match(
@@ -187,14 +203,9 @@ try {
     });
     await p.locator("#reset").click();
     await detached;
-    await p.waitForFunction(
-      () =>
-        document
-          .querySelector("#notice")
-          .textContent.startsWith("Experimental engine started"),
-      null,
-      { timeout: 70000 },
-    );
+    await p
+      .locator('#screen iframe[aria-busy="false"]')
+      .waitFor({ timeout: 70000 });
     f = p.frames().find((frame) => frame !== p.mainFrame());
     await f.waitForFunction(() => unbound.frames > 20);
     assert.equal(await f.evaluate(() => !!unbound.failed), false);
@@ -208,7 +219,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    "PASS experimental imports, launch, pause/resume, disabled features and exit cleanup",
+    "PASS optional console imports, launch, pause/resume, disabled features and exit cleanup",
   );
 } finally {
   await b.close();
