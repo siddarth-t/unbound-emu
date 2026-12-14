@@ -6,7 +6,7 @@ ROMs are bounded before allocation, identified by extension and header structure
 
 Metadata is rendered with textContent. Emulator assets are pinned by version, byte length and SHA-256. The adapter only serves verified Blob URLs to the runtime; its iframe CSP blocks HTTP connections. A compromised same-origin core is still trusted code: the iframe is not a strong sandbox. WebAssembly does not make native emulation bugs harmless.
 
-IndexedDB stores ROMs separately from metadata, so browsing does not load all ROMs. Import is transactional. Saves flush every five seconds, on hiding and before exit/reset. Sudden termination may lose the latest interval. Storage can be evicted or exhausted; export cartridge saves. Private mode, file origins and restrictive iframes may prohibit persistence.
+IndexedDB stores ROMs separately from metadata, so browsing does not load all ROMs. Import is transactional. Standard engines flush saves at the configured interval, on hiding and before exit/reset. Experimental engines have no persistent saves. Sudden termination may lose the latest interval. Storage can be evicted or exhausted; export cartridge saves. Private mode, file origins and restrictive iframes may prohibit persistence.
 
 Service workers cache the shell and requested core assets. Offline web startup requires a completed cache and prior core use. Fresh HTML exports embed all selected assets and do not require a service worker. Interrupted/corrupt asset downloads fail integrity validation; retry after restoring the asset or clearing the damaged cache.
 

@@ -1,28 +1,35 @@
 # Console support
 
-| Console                   | Raw cartridge formats | Core             |
-| ------------------------- | --------------------- | ---------------- |
-| GBA                       | .gba                  | mGBA             |
-| Nintendo DS               | .nds                  | DeSmuME          |
-| Sega Genesis / Mega Drive | .md, .gen, .bin       | Genesis Plus GX  |
-| Nintendo 64               | .z64, .v64, .n64      | Mupen64Plus-Next |
+See the [console table](../README.md#consoles) for engines and file extensions. Select a file directly after extracting any ZIP or 7z archive. An accepted file format means the importer recognizes the file. Each game's compatibility and speed depend on the engine and device.
 
-Archives, interleaved SMD, Sega CD and 32X are not supported. A .bin extension alone is insufficient: Genesis imports require a cartridge header. N64 byte orders are normalized before hashing, preserving identity across equivalent dumps.
+## Default keyboard controls
 
-All four consoles use the shared library, global/per-game settings, keymapping, state slots 0–9 and save import/export. Export HTML includes only selected cores, never ROMs or saves. Re-export HTML and replace the Google Sites embed to use the new version. Browser saves remain local to that browser profile and site origin.
+Open **Settings → Keymapping** to change global controls or **Game settings → Keymapping** for one title. Enter is Start on every console. Direction keys below are listed in up, left, down, right order.
 
-## Default new-console controls
+| Console | Movement | Buttons |
+| --- | --- | --- |
+| GB and GBC | Arrow keys | Z/X for A/B, Left Shift for Select |
+| GBA | Arrow keys | Z/X for A/B, A/S for L/R, Left Shift for Select |
+| DS | Arrow keys, pointer on the touch screen | Z/X for A/B, A/S for Y/X, Q/W for L/R, Left Shift for Select |
+| Genesis | Arrow keys | Z/X/C for A/B/C, A/S/D for X/Y/Z, Left Shift for Mode |
+| N64 | W/A/S/D for stick, arrows for D-pad, I/J/K/L for C buttons | Z/X for A/B, Q/E for L/R, Left Shift for Z trigger |
+| 3DS | Arrows for D-pad, I/J/K/L for circle pad, pointer on the lower screen | Z/X for A/B, A/S for Y/X, Q/W for L/R, Left Shift for Select |
+| GameCube | Arrows for main stick, I/J/K/L for D-pad, T/F/G/H for C-stick | X/Z/C/V for A/B/X/Y, A/S/D for L/R/Z |
 
-Genesis: arrows for D-pad; Z/X/C for A/B/C; A/S/D for X/Y/Z; Enter for Start; left Shift for Mode. The core automatically selects the controller type from cartridge information.
+These are the initial single-player bindings. [Local multiplayer](settings.md#local-multiplayer-keyboard-controls) supports two Genesis controllers or four N64 controllers on one keyboard. Hardware rollover may limit simultaneous key presses. The GameCube adapter currently exposes one controller.
 
-N64: arrows for D-pad; Z/X for A/B; W/A/S/D for analog stick; I/J/K/L for C buttons; Q/E for L/R; left Shift for Z trigger; Enter for Start. Keyboard analog directions use full deflection. Change mappings in Settings. Physical-controller behaviour has not been tested.
+## Import and save limits
 
-The N64 core uses WebGL2 by default and can be substantially more demanding than cartridge-era 2D systems. Chromebook performance and commercial-game compatibility have not been measured. Original probes verify both cores render and accept input; N64 cartridge-save testing currently covers buffer export/import only, not real-game save durability.
+| Console | Maximum file size | Notes |
+| --- | --- | --- |
+| GB and GBC | 8 MiB | The importer checks the cartridge header, color flag, size and checksum. Real-time clock behavior needs more testing. |
+| GBA | 64 MiB | Uses a built-in replacement BIOS. |
+| DS | 512 MiB | Uses built-in replacement firmware. Choose a layout under Display. |
+| Genesis | 16 MiB | A raw cartridge header is required even for `.bin`. Interleaved SMD, Sega CD and 32X are unsupported. |
+| N64 | 128 MiB | The importer normalizes byte order before hashing, so equivalent dumps share saves. WebGL2 is the default. |
+| 3DS | 1 GiB | Requires the optional Panda3DS build and WebGL2. Use decrypted software or homebrew. |
+| GameCube | 1,459,978,240 bytes | Requires the patched Gecko build. A standalone DOL must be self-contained. Use a disc image when the executable reads additional game data. Wii discs and RVZ with Bzip2, LZMA or LZMA2 compression are unsupported. |
 
-## Experimental GameCube and 3DS
+For standard consoles, cartridge saves and state slots 0–9 are separate. Available save data depends on the game and core. The N64 tests check save-buffer transfer, while long-term EEPROM, Flash and Controller Pak durability need more testing. Keep an exported backup.
 
-Both are in the main library with high-resource-use badges and optional single-HTML engine packaging. 3DS accepts decrypted 3DS/CCI/CXI and 3DSX; its test still has black video. GameCube accepts DOL executables and raw ISO/GCM discs and RVZ (Zstd/uncompressed) with the locally rebuilt engine. Original test discs verify independent file reads; commercial compatibility is untested. Persistent saves and fast-forward are unavailable. GameCube has experimental audio and volume controls; 3DS audio controls remain unavailable. See [experimental setup and limitations](experimental-consoles.md).
-
-## Game Boy and Game Boy Color
-
-GB/GBC cartridges use the existing mGBA engine, with separate library categories and controls. Header checksum, declared size and color hardware flags are validated. Export includes this shared engine only once. Original programs verify monochrome/color pixels, keyboard input, cartridge save backups and state restore online and offline. External boot firmware is not required. Clock-sensitive commercial saves have not been tested.
+**3DS and GameCube cannot persist game progress.** Their library entries and settings survive a reload, but closing or restarting a game loses the running session. See [experimental limitations and troubleshooting](experimental-consoles.md).

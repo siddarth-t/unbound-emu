@@ -1,36 +1,52 @@
 # Experimental 3DS and GameCube
 
-These consoles now share the UnboundEMU library and per-game keymapping. Cards, player and export choices show **Experimental · High resource use**. Engines load only when selected. The normal four-console export stays available; experimental cores are unchecked by default in Export HTML.
+These two engines are optional. Both use the main library, per-game keymapping and the offline exporter. The standard installation fetches neither engine. Importing a file alone cannot install the matching engine.
 
-| Console           | Engine             | Accepted files                                 | Observed result                                                                                                                    |
-| ----------------- | ------------------ | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Nintendo 3DS      | Panda3DS WASM port | .3dsx, decrypted .3ds/.cci/.cxi                | Homebrew loads and advances 120+ ticks; output remains black. Gameplay is not verified.                                            |
-| Nintendo GameCube | Gecko              | .dol, raw GameCube .iso/.gcm, .rvz (Zstd/none) | An original test disc boots and reads a separate pixel-data file through the emulated DVD drive. Commercial games remain untested. |
+**Progress is lost on restart or exit.** Neither engine supports persistent game saves, memory cards, save states, fast-forward or automatic cover capture. Use **Set cover** for a custom image. Both support pause, restart, fullscreen and return to the library.
 
-Both use separate iframe runtimes, ordinary ArrayBuffer memory and no cross-origin isolation requirement. A combined HTML with all six engines is approximately 42 MiB. It includes engines, not games. Imported games remain in the local browser database. Actual Google Sites paste limits, school-device policies and Chromebook performance have not been validated. Two nested iframes do not bypass hosting restrictions; these particular engine builds avoid the SharedArrayBuffer requirement instead.
+| Console | What has worked | Limitations |
+| --- | --- | --- |
+| Nintendo 3DS | With shader compatibility mode enabled, a local Super Mario 3D Land test reached the opening cutscene. Gameplay was also reported separately. | Some software still shows a black screen or loses the WebGL context. Audio can stutter and the player volume slider is disabled. |
+| Nintendo GameCube | Original test discs booted and read separate files in ISO, GCM and RVZ formats. Sonic Adventure 2 Battle reached the memory-card prompt in a local test, with audio samples confirmed in another run. | A startup observation ran around 10 FPS on one desktop. Sound may cut out at low speeds. A single controller is available. |
 
-## Features and limitations
+These observations cover specific sequences. They do not establish full-game compatibility or Chromebook performance. The [console guide](console-support.md) lists controls, formats and size limits.
 
-Keyboard mapping, pause/resume, fullscreen and exit are integrated. 3DS also maps the circle pad and bottom-screen pointer input. GameCube keyboard events are forwarded to its built-in pad handler. Input dispatch is implemented, but game-level controller behaviour remains unverified. Experimental settings expose only supported options.
+## Troubleshooting
 
-There are **no persistent game saves, save states, fast-forward or automatic covers** in these adapters yet. Those player controls are disabled. GameCube now supports audio and volume; 3DS audio controls remain unavailable. Restart recreates the engine. Do not rely on progress surviving a session. Imported ROMs and library metadata still persist. Render ticks in performance information are scheduling counters, not proof that a game is rendering correctly or running at full speed. Startup errors and runtime exceptions appear in the player; startup has a 60-second timeout. A synchronous emulator hang can still make its browser tab unresponsive.
+- **3DS blank screen or WebGL error.** Enable **Game settings → Display → 3DS shader compatibility mode** before starting. This default moves vertex processing to the CPU. Older overrides can disable it. Restart after changing it. A browser still needs a working WebGL2 context. Try a separate browser window if an embedded view fails.
+- **3DS touch input.** Select vertical or side-by-side screens under Display. Click the emulated lower screen in the chosen layout.
+- **GameCube audio.** Click inside the game or press a mapped control to unlock WebAudio. Check volume and mute. Playback gaps can mean the emulator is running too slowly.
+- **GameCube read errors.** A DOL contains executable code and may depend on additional files. Use a complete ISO, GCM or supported RVZ when the game requires a disc. The core reads RVZ chunks on demand. A compressed image can still use several GiB of memory.
+- **Startup stalls.** Choose **Back to library** to cancel. Restart creates a fresh engine after a failure. The startup timeout is 60 seconds while the browser can still process events. Render ticks only measure scheduled work. They can advance while the picture stays black.
 
 ## Prepare the optional engines
 
-Normal builds and CI do not download these experimental binaries. With a local Panda3DS browser build prepared as below:
+Build both engines first using the [Panda3DS notes](#source-and-build-provenance) and [Gecko instructions](#gamecube-disc-build). The preparation script expects both local source trees. Run the standard dependency and asset installation from the [README](../README.md#run-locally), then run these commands from the repository root.
+
+```sh
+node scripts/prepare-experimental.mjs C:/path/to/panda3ds-webxr C:/path/to/gecko
+npm run build
+npm run export -- mgba desmume genesis_plus_gx mupen64plus_next panda3ds gecko
+npm run dev
+```
+
+Preparation reads `build-core/AlberWeb.js` and its WASM file from Panda3DS, plus `crates/web/pkg/gecko_web.js` and `gecko_web_bg.wasm` from Gecko. It writes ignored assets under `public/vendor/` and their hashes to `public/experimental-assets.json`. The build merges them into `dist/assets.lock.json`. Check local artifacts against [the tested hashes](../experiments/integrated-engines.lock.json) when reproducing a build.
+
+In **Export HTML**, the optional engines start unchecked. A local export with all six engines covers eight consoles. These builds use separate iframes and ordinary ArrayBuffers without cross-origin isolation. Browser storage limits, graphics support and embedding policies still apply.
+
+## Run the probes
+
+Keep the server running on port 4173. In a second PowerShell terminal, point `UNBOUND_PANDA_ROOT` at the frontend containing `run/ctr-hello.3dsx`. Without that variable the experimental test skips its 3DS section.
 
 ```powershell
-node scripts/prepare-experimental.mjs C:/path/to/panda3ds-webxr C:/path/to/gecko
-node scripts/build.mjs
-node scripts/export.mjs mgba desmume genesis_plus_gx mupen64plus_next panda3ds gecko
 $env:UNBOUND_PANDA_ROOT = 'C:/path/to/panda3ds-webxr'
 node scripts/experimental-test.mjs
 node scripts/experimental-test.mjs --offline
+node scripts/gamecube-disc-test.mjs --rvz --offline
+node scripts/gamecube-input-test.mjs --offline
 ```
 
-The prepare command reads AlberWeb.js/.wasm from build-core, reads the patched local Gecko JS/WASM build, records its hashes, and writes ignored public/vendor files plus public/experimental-assets.json. The normal build merges those assets into dist/assets.lock.json when present. The browser verifies each asset's size and SHA-256, including embedded assets. No binary is committed to this repository.
-
-The tests use an original GameCube framebuffer program and the external port's ctr-hello homebrew. They check startup, disabled unsupported controls, pause/resume, teardown, and fully embedded operation with networking disabled. Screenshots are under .artifacts/engine-lab. A black 3DS screenshot is a known unresolved failure, not a rendering pass.
+The original GameCube programs exercise rendering, disc reads and controller input. The 3DS homebrew probe has produced black video despite advancing ticks. Its startup checks cannot establish rendering quality. See the optional local-file tests below for the separate commercial-game observations.
 
 ## Source and build provenance
 
@@ -47,11 +63,9 @@ The default all-target build failed in unrelated SDL mappings code; the AlberWeb
 
 Gecko source: https://github.com/ioncodes/gecko, observed source HEAD 91950c6364d8a464d6eb0a666dbf3a6dec24d5bb (GPL-3.0). Public module: https://gecko.layle.dev/pkg/gecko_web.js, SHA-256 cb2c9efca18a96a4d80208ac7068d95e5623ee5a4dd25de19ef93b99ab02b0fc. WASM: https://gecko.layle.dev/pkg/gecko_web_bg.wasm, SHA-256 6148c5148b6ac072269ebefae220d119803dcff6a487e19357f08a78ceffbbd2. The exact relationship between this published binary and the observed source HEAD has not been established; hashes establish binary identity only. Confirm corresponding source before public redistribution of that build. This integration does not include proprietary IPL/firmware.
 
-Next work: establish 3DS rendering, validate actual controller input with interactive homebrew, add durable save adapters, audit exact binary/source correspondence, and then test user-supplied games and the target Chromebook. Full-size commercial-disc testing is still needed; the current extension uses the existing disc-drive emulation.
-
 ### Audio-unlock compatibility fix
 
-The pinned Panda3DS build exports miniaudio's unlock notification with C++ linkage (`__Z35ma_device__on_notification_unlockedP9ma_device`), but its WebAudio handler calls `_ma_device__on_notification_unlocked`. The adapter aliases the real function before engine initialization, preserving notification behavior. The browser regression test now clicks the 3DS canvas to exercise audio unlock and asserts that the engine remains running, online and in the offline export. This fixes the callback exception; it does not establish rendered gameplay or reliable audio support.
+The tested Panda3DS build exports miniaudio's unlock notification with C++ linkage (`__Z35ma_device__on_notification_unlockedP9ma_device`), but its WebAudio handler calls `_ma_device__on_notification_unlocked`. The adapter aliases the real function before engine initialization, preserving notification behavior. The browser regression test now clicks the 3DS canvas to exercise audio unlock and asserts that the engine remains running, online and in the offline export. This fixes the callback exception; it does not establish rendered gameplay or reliable audio support.
 
 ## GameCube disc build
 
@@ -66,23 +80,15 @@ cargo +1.96.0 build --locked --release --target wasm32-unknown-unknown
 wasm-bindgen --target web --out-dir pkg --out-name gecko_web target/wasm32-unknown-unknown/release/web.wasm
 ```
 
-The prepare command now requires this local Gecko build and does not fetch the old DOL-only public binary. experiments/integrated-engines.lock.json records tested artifact hashes. The earlier public-build provenance paragraph documents the initial experiment only.
+The prepare command now requires this local Gecko build and does not fetch the old DOL-only public binary. experiments/integrated-engines.lock.json records tested artifact hashes. The public Gecko hashes above describe the earlier DOL-only experiment.
 
 Raw ISO/GCM imports validate magic, apploader and executable bounds, FST names/directories and file bounds before calling WASM. Wii, archives and oversized files remain unsupported. RVZ support is described below. The maximum accepted file size is 1,459,978,240 bytes; this permits full-size GameCube images but does not establish that a particular browser has sufficient memory. Expect several GiB of working memory and possible quota/allocation failures on constrained devices.
 
 scripts/gamecube-disc-probe.mjs constructs an original miniature disc, including an original apploader and a separate pixel-data file. scripts/gamecube-disc-test.mjs tests ISO and GCM imports and verifies red/blue output changes to green when only that file changes. Both hosted and --offline integrated tests passed. These are disc I/O tests, not evidence of commercial-game compatibility, game-level saves or acceptable speed.
 
-## 3DS rendering diagnostics and compatibility mode
-
-The user reported Mario 3D Land reaching its title/menu with slow execution and stuttering audio, then failing while attaching a shader. This is user-observed evidence; no commercial ROM was added to the test suite. The latest diagnostic reported failed shader compilation without a driver log. The cause is not yet established. The adapter now reports whether the WebGL context was lost and captures the GL error code when no compiler log is available.
-
-Game settings > Display > 3DS shader compatibility mode disables GPU vertex acceleration through Panda3DS's AccelerateShaders configuration. Exit/reopen to apply it. It can be slower and does not eliminate fragment shaders or guarantee a fix. Automated tests verify the per-game setting reaches the engine configuration and homebrew still starts. Real-game effectiveness remains unverified.
-
-### Startup cancellation
+## Startup cancellation
 
 Back to library cancels startup immediately, including asset download and a stalled core. Each launch has a generation guard; completion/failure from a cancelled launch cannot change the new player's state. Both engine adapters abort pending asset requests and ignore callbacks after disposal. scripts/startup-cancel-test.mjs covers a delayed N64 asset fetch, a deliberately stalled WASM initialization, library return and a subsequent successful GBA launch; the stalled initialization test also runs from the offline export.
-
-The latest reported 3DS failure was a WebGL context-loss event in the browser embedded inside the desktop app. A preceding shader query reported no driver log; that query predates the reset. The updated display distinguishes the context-loss event from the earlier query. This establishes a graphics reset, not its root cause. The same Mario sequence has not been independently tested in regular Chrome/Edge or on the Chromebook.
 
 ## RVZ support
 
@@ -100,7 +106,7 @@ scripts/gamecube-memory-test.mjs is an opt-in allocation regression using the or
 
 ## Recovery, layout and controller updates
 
-Restart now recreates the experimental engine after a fatal error. Failed engines cannot resume; the library remains available. 3DS settings offer vertical and side-by-side screens with layout-aware bottom-screen touch input. Pointer capture loss releases touch, and the temporary ROM buffer is released after writing the engine file. These changes do not resolve the reported commercial-game graphics crashes.
+Restart now recreates the experimental engine after a fatal error. Failed engines cannot resume; the library remains available. 3DS settings offer vertical and side-by-side screens with layout-aware bottom-screen touch input. Pointer capture loss releases touch, and the temporary ROM buffer is released after writing the engine file. The separate shader compatibility workaround is described below.
 
 The locally rebuilt GameCube engine adds C-stick keyboard directions (T/G/F/H). Opposing directions neutralize an axis; releasing one restores the remaining held direction. The reproducible source patch and engine hashes include this change. Only one GameCube controller is currently supported.
 
@@ -132,4 +138,4 @@ The optimized local Sonic audio run completed the same scripted observation with
 
 The 3DS adapter transfers the imported byte buffer to Emscripten MEMFS instead of allocating another full-ROM copy. For the 512 MiB Mario test file this avoids a 512 MiB duplicate at that handoff. The loader releases its own reference after handing ownership to the iframe, and repeated application of an unchanged screen layout no longer resizes/clears the canvas or resets touch. Offline tests verify shared buffer ownership and that unchanged layouts make no native layout call. These are memory/startup and settings-path improvements, not a measured gameplay FPS gain.
 
-The user reports working 3DS gameplay after the compatibility fix. This is recorded separately from the automated Mario startup sequence. 3DS remains experimental because persistent game saves and save states are still absent and compatibility beyond the tested game is not established.
+A player reported working 3DS gameplay after the compatibility fix. This is recorded separately from the automated Mario startup sequence. 3DS remains experimental because persistent game saves and save states are still absent and compatibility beyond the tested game is not established.

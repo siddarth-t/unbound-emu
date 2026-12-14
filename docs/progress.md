@@ -1,4 +1,6 @@
-# Development progress
+# Early development notes
+
+This log records historical milestones. See [current console support](console-support.md) and [3DS and GameCube results](experimental-consoles.md) for the latest capabilities.
 
 Validated on December 3, 2026. This is the first functional local platform milestone, not the complete long-term feature set.
 
@@ -39,7 +41,7 @@ Combined settings build: 7,358,848 bytes. Selective export size depends on the s
 
 ## Remaining work
 
-All commercial games in the brief remain untested, including Pokémon Unbound, Ultimate Fusion, SoulSilver and Black/Black 2. Audio quality, interactive input accuracy, gamepad hardware, touchscreen accuracy, long-duration saving and performance need real gameplay testing.
+The initial test suite used original hardware probes. Audio quality, gamepad and touchscreen accuracy, long-duration saving and performance need additional gameplay testing.
 
 Advanced CPU/register/memory debugging is not exposed by the selected runtime and is explicitly unavailable. Full metadata editing/import/export, patches, automatic state recovery and additional library sections remain future work. Genesis and N64 are now integrated; see the validation scope below.
 
@@ -85,7 +87,7 @@ Added hash-pinned Genesis Plus GX and Mupen64Plus-Next assets, validated cartrid
 
 Original hardware probes validate real boot/framebuffer output, Genesis A input recorded in SRAM, and N64 A/analog-stick input reflected in framebuffer colors. Browser tests cover slot 9 save/load, save export/reimport, persistent library entries and offline execution without HTTP requests. Genesis writes a recognizable SRAM marker. N64 verifies save-buffer transport, not game-level EEPROM/Flash/controller-pak durability. Commercial games, physical controllers, audio quality and Chromebook performance remain untested for these new cores.
 
-GameCube and 3DS were requested but are not implemented: see console-support.md for the runtime and hosting blockers.
+The [experimental adapters](experimental-consoles.md) were added after this milestone.
 
 ## Hosted engine feasibility lab
 

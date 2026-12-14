@@ -8,7 +8,10 @@ flowchart LR
  UI --> Adapter[Core adapter]
  Registry[Console manifests] --> Adapter
  Adapter --> Runtime[Local EmulatorJS / Libretro]
- Runtime --> GBA[mGBA]
+ Runtime --> GBA[mGBA for GB, GBC and GBA]
+ Adapter --> Optional[Optional engine iframe]
+ Optional --> Panda[Panda3DS]
+ Optional --> Gecko[Gecko]
  Runtime --> DS[DeSmuME]
  Runtime --> Genesis[Genesis Plus GX]
  Runtime --> N64[Mupen64Plus-Next]
@@ -29,7 +32,7 @@ N64 imports normalize all three supported byte orders before hashing and storage
 
 ## Add a console
 
-Implement CoreAdapter or adapt the existing Libretro runtime. Add a ConsoleManifest and identification/bounds validation. Pin all required assets and corresponding-source provenance. Declare only supported capabilities. Add legal test ROMs and test web + selective HTML export, saves, teardown and malformed inputs. Do not add future-console placeholders to the UI.
+Implement an engine adapter or adapt the existing Libretro runtime. Add a ConsoleManifest and identification/bounds validation. Pin all required assets and corresponding-source provenance. Declare only supported capabilities. Add legal test ROMs and test web + selective HTML export, saves, teardown and malformed inputs. Do not add future-console placeholders to the UI.
 
 ## Research decisions
 

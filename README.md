@@ -1,40 +1,82 @@
+<p align="center"><img src="src/logo.svg" width="78" height="78" alt=""></p>
+
 # UnboundEMU
 
-Local-first GBA, Nintendo DS, Sega Genesis / Mega Drive and Nintendo 64 emulation, using a TypeScript application and pinned EmulatorJS/Libretro cores. No account or backend.
+Play your own game files in a browser and export the emulator as a single offline HTML file. UnboundEMU stores your library, covers, settings and saves in your browser. No account or backend is required.
 
-## Develop
+[Run locally](#run-locally) · [Console support](#consoles) · [Offline export](#play-offline) · [Contributing](CONTRIBUTING.md)
 
-Requires Node.js 22+ and npm.
+![The UnboundEMU library with four original test programs, custom covers and favorites](docs/screenshots/library.png)
 
-```
+*The screenshot uses original hardware tests with sample names and covers. Your library starts empty.*
+
+## Run locally
+
+Install [Node.js](https://nodejs.org/) with npm. Node.js 24 matches the version used in CI. From a terminal, run the following commands. If you already have a checkout, start with `npm ci` in its root folder.
+
+```sh
+git clone https://github.com/siddarth-t/unbound-emu.git
+cd unbound-emu
 npm ci
 npm run assets:fetch
 npm run build
 npm run dev
 ```
 
-Open http://127.0.0.1:4173. Import an uncompressed .gba, .nds, Genesis .md/.gen/.bin, or N64 .z64/.v64/.n64 file you are authorized to use. The library is stored in IndexedDB on this browser profile.
+Open [127.0.0.1:4173](http://127.0.0.1:4173) and keep the terminal open. Choose **Import games** or drop an uncompressed file into the library, then select **Play**. Only import files you have permission to use. No commercial games, firmware dumps or keys are included.
 
+**Try it without a game.** In a second terminal, run `node scripts/test-roms.mjs` from the project root. Import `.artifacts/roms/unbound-gba.gba` to render a simple color test. Press Ctrl+C in the server terminal when you're finished.
+
+## Consoles
+
+The standard build supports six consoles through four engines. The two experimental engines require [separate local builds](docs/experimental-consoles.md#prepare-the-optional-engines).
+
+| Console | Engine | Accepted files | Build |
+| --- | --- | --- | --- |
+| Game Boy | mGBA | `.gb` | Standard |
+| Game Boy Color | mGBA | `.gbc` | Standard |
+| Game Boy Advance | mGBA | `.gba` | Standard |
+| Nintendo DS | DeSmuME | `.nds` | Standard |
+| Sega Genesis / Mega Drive | Genesis Plus GX | `.md`, `.gen`, `.bin` | Standard |
+| Nintendo 64 | Mupen64Plus-Next | `.z64`, `.v64`, `.n64` | Standard |
+| Nintendo 3DS | Panda3DS | `.3dsx`, decrypted `.3ds`, `.cci`, `.cxi` | Experimental |
+| Nintendo GameCube | Gecko | `.dol`, `.iso`, `.gcm`, `.rvz` (Zstd or uncompressed) | Experimental |
+
+**3DS and GameCube have no persistent saves, save states or fast-forward.** They can use several GiB of memory and may run slowly or fail to start. See [controls and format limits](docs/console-support.md) and [tested examples](docs/experimental-consoles.md) before playing.
+
+## Library and controls
+
+- Search, favorite, rename or sort games by title, last played or playtime. Choose a cover image or let the standard engines capture one when you exit.
+- Set defaults in **Settings** and customize a title in **Game settings**. Use the fast-forward slider to choose a target speed and press **Space** to toggle it. Actual speed depends on the device and game.
+- For local multiplayer, go to **Settings → Keymapping**, choose **Sega Genesis / Mega Drive** or **Nintendo 64**, and select **Add Player**. Share one keyboard between two Genesis players or up to four N64 players. Adding a player preserves your existing bindings.
+
+<details>
+<summary>See the Nintendo 64 keymapping panel</summary>
+
+<img src="docs/screenshots/keymapping.png" width="570" alt="Nintendo 64 settings with Player 2 selected, individual bindings and a two-player reset option">
+
+</details>
+
+## Keep your progress
+
+On standard consoles, use the game's save menu and **Export save** to back up cartridge data. **Save state** captures a separate snapshot in one of ten slots (0–9). State files need the same game and a compatible core version.
+
+Storage is local to the browser profile and site. Opening the same URL elsewhere does **not** sync saves. Export a backup before clearing site data, switching devices or moving an HTML file. On the other device, import the same game, launch it and use **Import save** or **Import state**.
+
+## Play offline
+
+Choose **Export HTML**, select the engines you need, then **Download HTML**. Open the file in a browser and import your games there. Exports include the app, selected engines and license notices. Your games, covers, settings and saves stay in the original browser storage.
+
+For the six standard consoles in one file, run the following after building.
+
+```sh
+npm run export -- mgba desmume genesis_plus_gx mupen64plus_next
 ```
-node scripts/test-roms.mjs
-npm test
-npm run typecheck
-npm run export -- mgba desmume
-npm run export -- genesis_plus_gx mupen64plus_next
-```
 
-Exports are written into dist/. The application also exports selected consoles through Export HTML. ROMs and personal saves are not included.
+Look in `dist/` for the generated HTML. See the [deployment guide](docs/deployment.md) for selective exports and browser storage limits.
 
-Cartridge saves and emulator states are separate. Back up cartridge saves before clearing browser storage. Save states are tied to the ROM SHA-256 and core version.
+## Development and licensing
 
-Global defaults and per-game overrides, including keyboard mappings and a fast-forward slider/toggle, are available in Settings. See [settings and references](docs/settings.md). Settings and saves stay in this browser profile; HTML export does not synchronize them between devices.
+Read the [contributing guide](CONTRIBUTING.md) for tests and issue reporting. See [settings](docs/settings.md), [architecture](docs/architecture.md), [security](docs/security.md) and the [console roadmap](docs/console-roadmap.md) for more detail.
 
-Status and limitations: [docs/progress.md](docs/progress.md). Architecture and integration: [docs/architecture.md](docs/architecture.md). Licensing: [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
-
-This is an initial implementation, not a claim of compatibility with the commercial games in the project brief.
-
-Supported formats, controls and limitations: [console support](docs/console-support.md).
-
-Planned console expansion: [console roadmap](docs/console-roadmap.md).
-
-Game Boy and Game Boy Color now share the existing mGBA export engine with GBA. Experimental 3DS includes vertical/side-by-side layouts and restart recovery; GameCube includes C-stick controls. See [console support](docs/console-support.md) and [experimental limitations](docs/experimental-consoles.md). Commercial 3DS/GameCube compatibility remains unverified.
+The original application code is licensed under [GPL-3.0-or-later](LICENSE). EmulatorJS and the emulation engines have their own authors and [license terms](THIRD_PARTY_NOTICES), including a [noncommercial restriction for Genesis Plus GX](licenses/genesis_plus_gx.txt). Public distribution of compiled builds is on hold pending the [source and license checks](docs/deployment.md#distribution-checklist).
