@@ -11,10 +11,18 @@ RetroArch browser integration: https://github.com/EmulatorJS/RetroArch
 Original project https://github.com/libretro/RetroArch (GPL-3.0).
 Libretro API: https://github.com/libretro/libretro-common
 
-Downloaded binaries are pinned by SHA-256 in assets.lock.json. Core archives include upstream license.txt and core.json.
-The browser adapter replaces only asset transport in memory; vendor files remain unchanged.
+Downloaded assets are pinned by SHA-256 in assets.lock.json. The standard and legacy core archives include core.json and build.json. The DeSmuME archives omit license.txt. The GPLv2 text in licenses/GPL-2.0.txt is included in the generated notices.
+
+Upstream commits matching the short version IDs in the standard and legacy WASM files:
+https://github.com/EmulatorJS/mgba/commit/1d9dbb1dc8d51ed744fe6be82183f7f5076e549d
+https://github.com/EmulatorJS/desmume/commit/c6317a446c3146ee30efe55a5c0763975a100ce7
+https://github.com/EmulatorJS/Genesis-Plus-GX/commit/594cdf3a666546f65f46391c3615ac5e9550bfc1
+https://github.com/EmulatorJS/mupen64plus-libretro-nx/commit/c35e55e87cbaa4cfc8355d8f91ceaa2beb212e9d
+https://github.com/EmulatorJS/RetroArch/commit/6dd4353937ef48b6ec0bfbdbb15d1c5992d86927
+See docs/deployment.md for the evidence and remaining source verification work.
+The browser adapter loads local assets in memory. Downloaded vendor files remain unchanged.
 Full license texts are in licenses/. Source provenance must be checked against the upstream build revision before distributing compiled cores publicly. A project link alone is not a substitute for corresponding source.
-No ROMs, commercial artwork, BIOS or firmware are distributed. scripts/test-roms.mjs creates original hardware test programs locally.
+The application ships without game ROMs, commercial artwork or proprietary firmware dumps. scripts/test-roms.mjs creates original hardware test programs locally.
 
 Genesis Plus GX: https://github.com/EmulatorJS/Genesis-Plus-GX
 Original project https://github.com/ekeeke/Genesis-Plus-GX. Custom non-commercial license; see licenses/genesis_plus_gx.txt.
