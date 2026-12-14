@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a change or propose a new console
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to do?
+      description: Describe the problem and who it affects.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: How should it work?
+      description: Mention relevant consoles, controls, browser constraints and offline behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: engine
+    attributes:
+      label: Engine and testing ideas
+      description: For a console request, link an upstream engine and its license if known. Omit ROMs, firmware and game download links.

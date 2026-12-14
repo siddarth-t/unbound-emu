@@ -1,17 +1,35 @@
-# Deployment and standalone HTML
+# Local builds and distribution
 
-Build with npm run build. Serve dist/ using any static server. Relative assets support a repository subpath such as /unbound-emu/. A backend and COOP/COEP headers are unnecessary for these single-threaded cores.
+## Local server
 
-npm run export -- mgba desmume produces a combined file. Use mgba or desmume alone for a selective build. The application Export HTML dialog uses the same packaging logic.
+Follow the [setup commands](../README.md#run-locally). The development server binds to `127.0.0.1:4173` and serves the contents of `dist/`. Reload after rebuilding. The app uses relative asset paths so a subdirectory works too.
 
-The offline file contains UI, selected runtime/core assets, asset lock and license notices. It contains no ROMs or user saves. It decodes assets into Blob URLs at runtime and verifies their hashes. Its saved library belongs to that browser/file origin; moving the file may change storage identity. Export saves before moving it.
+Hosting a build makes every file in its output directory accessible to visitors. Use a fresh build directory for any release. A local build can contain earlier HTML exports or optional engines left over from previous builds.
 
-The initial local Edge check ran GBA and DS framebuffer probes from file:// with the browser context offline and zero HTTP(S) requests. This is not a claim that all browsers or embedding hosts support local-file execution.
+## Offline HTML
 
-Embedding: use the deployed HTTPS URL in an authorized iframe. Permit scripts, storage, autoplay, fullscreen and gamepad where the host allows them. Google Sites authoring and platform-specific iframe behavior have not been tested in an authorized site; do not claim compatibility yet.
+**Export HTML** lists prepared engines. The three Game Boy systems share one checkbox. Prepared experimental engines start unchecked. The command line also supports selecting engines.
 
-GitHub Pages workflow is supplied for manual deployment. Public distribution is held until exact corresponding source for the pinned compiled cores is identified/provided. The upstream reports identify dates and settings, but omit source commit IDs. Setting a workflow input does not establish license compliance; verify source provenance first. The source repository itself contains no downloaded emulator binaries.
+```sh
+npm run export -- mgba
+npm run export -- mgba desmume genesis_plus_gx mupen64plus_next
+```
 
-## Local toolchain
+The first command exports GB, GBC and GBA. The second exports all six standard consoles. With no engine names, `npm run export` includes mGBA and DeSmuME. Open the generated file under `dist/` in a browser. Each export embeds the app, selected engines, asset hashes and license notices. Import games separately.
 
-On the initial workstation Node was available but npm was absent. A project-local copy of npm 11.6.2 was installed in ignored .tools/package. Use node .tools/package/bin/npm-cli.js in place of npm there. No global Git identity or Node installation was changed.
+Keep backups of your saves before switching browsers, moving an HTML file or replacing an embed. Browser storage depends on the profile, origin and embedding context. A website and a downloaded file can have separate libraries on the same device. An embed needs permission to run scripts and use storage. Audio and fullscreen may need a click inside the frame. Test on the target browser and host.
+
+## Distribution checklist
+
+The repository contains the application source, build instructions and asset manifests. Downloaded engines and generated exports are excluded. **Public distribution of compiled builds is on hold.** This covers hosted copies, Pages, release downloads and standalone HTML.
+
+| Component | Evidence in this repository | Still needed before distribution |
+| --- | --- | --- |
+| EmulatorJS 4.2.3 and four standard cores | [Pinned files and SHA-256 values](../assets.lock.json), [upstream notices](../THIRD_PARTY_NOTICES) | Match each shipped binary, including legacy variants, to the exact source, patches, build scripts and dependencies. The four upstream build reports record dates and options but omit commit IDs. Obtain build records or rebuild from pinned source and retest. |
+| Genesis Plus GX | [Custom license](../licenses/genesis_plus_gx.txt) | Check the noncommercial restriction and source requirements for modified versions before including this core. |
+| Panda3DS | [Build notes](experimental-consoles.md#source-and-build-provenance) and [tested hashes](../experiments/integrated-engines.lock.json) | Preserve the actual frontend patches, local correction, core and submodule sources with reproducible build instructions. |
+| Gecko | [Local patch](../experiments/gecko-disc.patch) and [build notes](experimental-consoles.md#gamecube-disc-build) | Confirm redistribution rights for the Solstice replacement IPL and retain the matching submodule sources and notices. |
+
+For each proposed build, inventory the actual shipped files, verify hashes and licenses, and make the matching source available together with build instructions. See [GPLv3 section 6](https://www.gnu.org/licenses/gpl-3.0.html#section6) and the [component notices](../THIRD_PARTY_NOTICES). A link to a project's default branch cannot identify a particular binary.
+
+Run the [test suite](../CONTRIBUTING.md#run-the-checks) from a clean checkout. Check offline startup, save export and reimport, and verify the published directory contains no games, personal data, firmware dumps or unintended builds. The [Pages workflow](../.github/workflows/pages.yml) is manual. Leave its source verification input off until the checks above are complete.

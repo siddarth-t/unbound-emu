@@ -1,0 +1,45 @@
+name: Bug report
+description: Report a repeatable problem with a console, the library or export
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please omit game files, firmware, keys, saves, exported HTML and download links. Redact personal details from errors and screenshots.
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, version and operating system
+      placeholder: Chrome 140 on Windows 11
+    validations:
+      required: true
+  - type: dropdown
+    id: launch
+    attributes:
+      label: How did you open UnboundEMU?
+      options:
+        - Local development server
+        - Hosted website
+        - Exported HTML file
+        - Embedded page
+        - Build or setup
+    validations:
+      required: true
+  - type: input
+    id: console
+    attributes:
+      label: Console and file format, if relevant
+      placeholder: GameCube, .rvz, Zstd, about 1 GiB
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include relevant settings and the commit or export date if known.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+      description: Include the first error and whether the issue also occurs with a test program.
+    validations:
+      required: true
