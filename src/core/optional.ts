@@ -1,3 +1,4 @@
+import { connectPandaAudio, createPandaClock } from "./panda";
 import { createGameCubeAudio } from "./gamecube-audio";
 import type { Game } from "./types";
 import { assetBytes, getLock, byteBuffer } from "../assets";
@@ -76,6 +77,9 @@ export class OptionalCoreAdapter {
           core,
           paused: false,
           frames: 0,
+          speed: 1,
+          clock: createPandaClock(),
+          connectPandaAudio,
           logs: [],
           softwareVertex: this.softwareVertex,
           started: () => finish(),
@@ -175,13 +179,25 @@ if(u.core === 'gecko') {
       u.rom=null;
       if(!M.ccall('web_load','number',['string'],[path])) throw Error('Game rejected; use decrypted 3DS files or 3DSX homebrew');
       u.module=M;
+      u.audio=u.connectPandaAudio(window.miniaudio);
       const rect=()=>[0,1,2,3].map(i=>M._web_layout_rect(i));
       const touch=(event,down)=>{ const r=canvas.getBoundingClientRect(),b=rect(),x=(event.clientX-r.left)*canvas.width/r.width,y=(event.clientY-r.top)*canvas.height/r.height;
         if(!down) M._web_touch(0,0,0); else if(x>=b[0]&&x<b[0]+b[2]&&y>=b[1]&&y<b[1]+b[3]) M._web_touch(Math.floor((x-b[0])*320/b[2]),Math.floor((y-b[1])*240/b[3]),1); else M._web_touch(0,0,0); };
       canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);touch(e,true)};
       canvas.onpointermove=e=>{if(e.buttons)touch(e,true)};
       canvas.onpointerup=e=>touch(e,false); canvas.onpointercancel=e=>touch(e,false); canvas.onlostpointercapture=e=>touch(e,false);
-      const step=()=>{ if(u.failed)return; if(!u.paused) { try {if(!M._web_frame())throw Error('Core stopped');u.frames++;}catch(e){u.fail(String(e));return;} } requestAnimationFrame(step); };
+      const runFrame=()=>{
+        if(!M._web_frame())throw Error('Core stopped');
+        u.frames++;
+      };
+      const step=time=>{
+        if(u.failed)return;
+        if(!u.paused) {
+          try { u.clock.step(time,u.speed,runFrame); }
+          catch(e){u.fail(String(e));return;}
+        }
+        requestAnimationFrame(step);
+      };
       requestAnimationFrame(step); canvas.focus(); status.textContent=''; u.started();
     }catch(e){u.fail(String(e));}
   }};
@@ -210,6 +226,7 @@ if(u.core === 'gecko') {
   pause(value: boolean) {
     if (this.win?.unbound && !this.failed()) {
       this.win.unbound.paused = value;
+      this.win.unbound.clock.reset();
       this.win.unbound.audio?.pause(value);
     }
   }
@@ -221,6 +238,7 @@ if(u.core === 'gecko') {
   input(button: number, down: boolean) {
     const u = this.win?.unbound;
     if (!u) return;
+    if (down) u.audio?.resume();
     if (u.core === "panda3ds") {
       if (button < 65536) u.module?._web_key(button, down ? 1 : 0);
       else {
@@ -231,7 +249,6 @@ if(u.core === 'gecko') {
         );
       }
     } else {
-      if (down) this.win.unbound.audio?.resume();
       const codes = [
         "ArrowUp",
         "ArrowDown",
@@ -299,7 +316,13 @@ if(u.core === 'gecko') {
   volume(value: number) {
     this.win?.unbound?.audio?.volume(value);
   }
-  speed(_value: number) {}
+  speed(value: number) {
+    const u = this.win?.unbound;
+    if (u?.core === "panda3ds" && u.speed !== value) {
+      u.speed = value;
+      u.clock.reset();
+    }
+  }
   touchControls(_value: string) {}
   dsLayout(_value: string) {}
   async screenshot(): Promise<Blob> {

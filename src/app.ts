@@ -3,6 +3,7 @@ import { SettingsPanel } from "./settings-panel";
 import { KeyboardInput } from "./input";
 import {
   effectiveSettings,
+  supportsSetting,
   cleanSettings,
   bindingConflicts,
   keyLabel,
@@ -138,7 +139,7 @@ function applyAudio() {
     );
 }
 function setSpeedEnabled(enabled: boolean) {
-  if (active && consoleById(active.console).optionalCore) enabled = false;
+  if (active && !supportsSetting(active.console, "speed")) enabled = false;
   speedEnabled = enabled;
   input("speedToggle").checked = enabled;
   $("speedStatus").textContent = enabled
@@ -182,8 +183,14 @@ function applySettings(resetSlot = false) {
     $("controls").textContent =
       bindings.join(" · ") +
       (consoleById(active.console).optionalCore
-        ? " · Pause: " + keyLabel(currentSettings["hotkey.pause"])
-        : " · Fast-forward: " + keyLabel(currentSettings["hotkey.speed"]));
+        ? " · Pause: " +
+          keyLabel(currentSettings["hotkey.pause"]) +
+          " · Mute: " +
+          keyLabel(currentSettings["hotkey.mute"])
+        : "") +
+      (supportsSetting(active.console, "speed")
+        ? " · Fast-forward: " + keyLabel(currentSettings["hotkey.speed"])
+        : "");
   }
   setSpeedEnabled(speedEnabled);
 }
@@ -409,9 +416,13 @@ async function launch(game: Game) {
     c.name + (c.optionalCore ? " · " + resourceLabel : "");
   $("resourceWarning").hidden = !c.optionalCore;
   $("resourceWarning").textContent = c.optionalCore
-    ? "Progress is lost on restart or exit. Save states and fast-forward are unavailable. " +
+    ? "Progress is lost on restart or exit. Save states are unavailable. " +
       c.controls
     : "";
+  const speedAvailable = supportsSetting(c.id, "speed");
+  $("speedControls").hidden = !speedAvailable;
+  input("speed").disabled = input("speedToggle").disabled = !speedAvailable;
+  $("saveControls").hidden = !c.capabilities.states;
   for (const id of [
     "saveState",
     "loadState",
@@ -420,16 +431,9 @@ async function launch(game: Game) {
     "exportSave",
     "importSave",
     "slot",
-    "speed",
-    "speedToggle",
-    "volume",
   ]) {
-    ($(id) as HTMLButtonElement).disabled = !!c.optionalCore;
-    $(id).title = c.optionalCore ? "Unavailable on this console" : "";
+    ($(id) as HTMLButtonElement).disabled = !c.capabilities.states;
   }
-  ($("volume") as HTMLInputElement).disabled =
-    !!c.optionalCore && c.id !== "gamecube";
-  if (c.id === "gamecube") $("volume").title = "";
   ($("pause") as HTMLButtonElement).disabled = false;
   ($("reset") as HTMLButtonElement).disabled = false;
   $("controls").textContent = c.controls;

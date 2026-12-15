@@ -2,11 +2,11 @@
 
 **High resource use.** 3DS and GameCube share the main library, per-game keymapping and offline exporter. Each requires a separate engine build. Prepare the engines before importing games on a fresh installation.
 
-**Progress is lost on restart or exit.** Neither engine supports persistent game saves, memory cards, save states, fast-forward or automatic cover capture. Use **Set cover** for a custom image. Both support pause, restart, fullscreen and return to the library.
+**Progress is lost on restart or exit.** Neither engine supports persistent game saves, memory cards or save states. Both support per-game audio settings and the **M** mute shortcut. On 3DS, **Space** toggles fast-forward at the chosen speed (1× to 8×). The player limits extra work on slow devices to keep controls responsive. GameCube has no fast-forward. Use **Set cover** for a custom image. Both support pause, restart, fullscreen and return to the library.
 
 | Console | What has worked | Limitations |
 | --- | --- | --- |
-| Nintendo 3DS | With shader compatibility mode enabled, a local Super Mario 3D Land test reached the opening cutscene. Gameplay was also reported separately. | Some software still shows a black screen or loses the WebGL context. Audio can stutter and the player volume slider is disabled. |
+| Nintendo 3DS | With shader compatibility mode enabled, a local Super Mario 3D Land test reached the opening cutscene. Gameplay was also reported separately. | Some software still shows a black screen or loses the WebGL context. Audio can stutter, especially at higher speeds. Enable **Mute during fast-forward** in Audio settings if needed. |
 | Nintendo GameCube | Original test discs booted and read separate files in ISO, GCM and RVZ formats. Sonic Adventure 2 Battle reached the memory-card prompt in a local test, with audio samples confirmed in another run. | A startup observation ran around 10 FPS on one desktop. Sound may cut out at low speeds. A single controller is available. |
 
 These observations cover specific sequences. They do not establish full-game compatibility or Chromebook performance. The [console guide](console-support.md) lists controls, formats and size limits.

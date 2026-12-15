@@ -4,7 +4,7 @@ import {
   bindingId,
   controllerDefaults,
 } from "./multiplayer";
-import { consoles } from "./registry";
+import { consoles, consoleById } from "./registry";
 import type { ConsoleId } from "./core/types";
 export type SettingValue = string | number | boolean;
 export type SettingValues = Record<string, SettingValue>;
@@ -21,6 +21,20 @@ export interface SettingDefinition {
   choices?: [SettingValue, string][];
   console?: ConsoleId;
   player?: number;
+}
+// Keep hidden shortcuts from intercepting or conflicting with controller keys.
+export function supportsSetting(consoleId: ConsoleId, id: string) {
+  if (!consoleById(consoleId).optionalCore) return true;
+  if (["speed", "muteFast", "hotkey.speed"].includes(id))
+    return consoleId === "3ds";
+  return [
+    "pauseHidden",
+    "showStats",
+    "volume",
+    "muted",
+    "hotkey.mute",
+    "hotkey.pause",
+  ].includes(id);
 }
 export const hotkeys = [
   { id: "hotkey.speed", label: "Toggle fast-forward", initial: "Space" },
@@ -311,7 +325,7 @@ export function bindingConflicts(
     for (const d of definitions.filter(
       (d) =>
         d.kind === "key" &&
-        (!d.console || d.console === c.id) &&
+        (d.console ? d.console === c.id : supportsSetting(c.id, d.id)) &&
         (d.player === undefined || d.player < playerCount(c.id, values)),
     )) {
       const code = String(values[d.id] || "");

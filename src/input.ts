@@ -1,5 +1,5 @@
 import { consoleById } from "./registry";
-import { hotkeys, type SettingValues } from "./settings";
+import { supportsSetting, hotkeys, type SettingValues } from "./settings";
 import type { ConsoleId } from "./core/types";
 import { playerCount, bindingId } from "./multiplayer";
 interface InputSession {
@@ -58,7 +58,10 @@ export class KeyboardInput {
       event.altKey
     )
       return;
-    const hotkey = hotkeys.find((h) => s.settings[h.id] === event.code);
+    const hotkey = hotkeys.find(
+      (h) =>
+        s.settings[h.id] === event.code && supportsSetting(s.console, h.id),
+    );
     const button = Array.from(
       { length: playerCount(s.console, s.settings) },
       (_, player) =>

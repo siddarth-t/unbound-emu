@@ -1,6 +1,6 @@
 import { gamecubeProbe } from "./gamecube-probe.mjs";
 import { chromium } from "playwright";
-import { readFile, mkdir } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
 await mkdir(".artifacts/engine-lab", { recursive: true });
 const b = await chromium.launch(
@@ -52,6 +52,14 @@ try {
   let f = p.frames().find((f) => f !== p.mainFrame());
   await f.waitForFunction(() => window.unbound.frames > 20);
   assert.equal(await p.locator("#saveState").isDisabled(), true);
+  assert.ok(await p.locator("#speedControls").isHidden());
+  assert.ok(await p.locator("#saveControls").isHidden());
+  await p.locator("#gameSettings").click();
+  await p.getByRole("button", { name: "Audio", exact: true }).click();
+  assert.ok(await p.locator("#setting-volume").isVisible());
+  assert.ok(await p.locator("#setting-muted").isVisible());
+  assert.equal(await p.locator("#setting-muteFast").count(), 0);
+  await p.locator("#closeSettings").click();
   await p.screenshot({ path: ".artifacts/engine-lab/integrated-gamecube.png" });
   await p.locator("#pause").click();
   const paused = await f.evaluate(() => unbound.frames);
@@ -63,10 +71,28 @@ try {
   await p.waitForFunction(() => !document.querySelector("#screen iframe"));
   assert.equal(p.frames().length, 1);
   const root = process.env.UNBOUND_PANDA_ROOT;
-  if (root) {
-    await p.locator("#roms").setInputFiles(root + "/run/ctr-hello.3dsx");
+  {
+    // Minimal 3DSX with one ARM branch to itself. No game data required.
+    const idle = Buffer.alloc(56 + 4096);
+    idle.write("3DSX");
+    idle.writeUInt16LE(32, 4);
+    idle.writeUInt16LE(8, 6);
+    idle.writeUInt32LE(4096, 16);
+    idle.writeUInt32LE(0xeafffffe, 56);
+    const title = root ? "ctr-hello" : "idle";
+    await p
+      .locator("#roms")
+      .setInputFiles(
+        root
+          ? root + "/run/ctr-hello.3dsx"
+          : {
+              name: "idle.3dsx",
+              mimeType: "application/octet-stream",
+              buffer: idle,
+            },
+      );
     const gameCard = p.locator(".card").filter({
-      has: p.getByRole("heading", { name: "ctr-hello", exact: true }),
+      has: p.getByRole("heading", { name: title, exact: true }),
     });
     await gameCard
       .getByRole("button", { name: "Game settings", exact: true })
@@ -93,7 +119,7 @@ try {
     await p
       .locator(".card")
       .filter({
-        has: p.getByRole("heading", { name: "ctr-hello", exact: true }),
+        has: p.getByRole("heading", { name: title, exact: true }),
       })
       .getByRole("button", { name: "Play", exact: true })
       .click();
@@ -106,6 +132,30 @@ try {
       "Nintendo 3DS · High resource use",
     );
     await f.waitForFunction(() => unbound.frames > 120);
+    assert.ok(await p.locator("#speedToggle").isEnabled());
+    assert.ok(await p.locator("#volume").isEnabled());
+    await f.waitForFunction(() => !!unbound.audio);
+    const level = () => f.evaluate(() => unbound.audio.output.gain.value);
+    assert.ok(Math.abs((await level()) - 0.7) < 0.001);
+    await p.keyboard.press("m");
+    assert.equal(await level(), 0);
+    await p.keyboard.press("m");
+    assert.ok((await level()) > 0);
+    await p.locator("#gameSettings").click();
+    await p.getByRole("button", { name: "Audio", exact: true }).click();
+    await p
+      .getByRole("checkbox", { name: "Use global: Mute during fast-forward" })
+      .uncheck();
+    await p.locator("#setting-muteFast").check();
+    await p.locator("#saveSettings").click();
+    await p.locator("#settingsDialog").waitFor({ state: "hidden" });
+    await f.locator("canvas").focus();
+    await p.keyboard.press("Space");
+    await f.waitForFunction(() => unbound.speed === 2);
+    assert.equal(await level(), 0);
+    await p.keyboard.press("Space");
+    await f.waitForFunction(() => unbound.speed === 1);
+    assert.ok((await level()) > 0);
     assert.equal(await f.evaluate(() => unbound.softwareVertex), true);
     assert.match(
       await f.evaluate(() =>
@@ -178,6 +228,7 @@ try {
     );
     await p.screenshot({ path: ".artifacts/engine-lab/integrated-3ds.png" });
     await p.locator("#pause").click();
+    assert.equal(await level(), 0);
     const n = await f.evaluate(() => unbound.frames);
     await p.waitForTimeout(300);
     assert.equal(await f.evaluate(() => unbound.frames), n);

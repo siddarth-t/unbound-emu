@@ -42,3 +42,13 @@ test("invalid settings are ignored and keyboard conflicts are detected per conso
     0,
   );
 });
+
+test("shortcuts only reserve keys for supported actions", () => {
+  const settings = effectiveSettings({
+    "hotkey.speed": "KeyX",
+    "hotkey.save": "KeyZ",
+  });
+  assert.deepEqual(bindingConflicts(settings, "gamecube"), []);
+  assert.equal(bindingConflicts(settings, "3ds").length, 1);
+  assert.equal(bindingConflicts(settings, "gba").length, 2);
+});

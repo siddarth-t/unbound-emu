@@ -1,6 +1,7 @@
 import { consoles, consoleById } from "./registry";
 import {
   definitions,
+  supportsSetting,
   effectiveSettings,
   cleanSettings,
   bindingConflicts,
@@ -71,7 +72,7 @@ export class SettingsPanel {
   private render() {
     const optionalCore =
       !!this.game && !!consoleById(this.game.console).optionalCore;
-    if (optionalCore && ["Audio", "Saves"].includes(this.section))
+    if (optionalCore && ["Performance", "Saves"].includes(this.section))
       this.section = "Keymapping";
     const tabs = document.getElementById("settingsTabs")!;
     tabs.replaceChildren();
@@ -83,8 +84,7 @@ export class SettingsPanel {
       "Saves",
       "Keymapping",
     ]) {
-      if (optionalCore && ["Audio", "Saves", "Performance"].includes(section))
-        continue;
+      if (optionalCore && ["Saves", "Performance"].includes(section)) continue;
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = section;
@@ -186,9 +186,9 @@ export class SettingsPanel {
         d.section === this.section &&
         (d.player === undefined ||
           d.player === (this.keySection === "shared" ? 0 : this.player)) &&
-        (!optionalCore ||
+        (!this.game ||
           !!d.console ||
-          ["pauseHidden", "showStats", "hotkey.pause"].includes(d.id)) &&
+          supportsSetting(this.game.console, d.id)) &&
         (this.section !== "Keymapping" ||
           (d.console || "shared") === this.keySection) &&
         (!this.game || !d.console || d.console === this.game.console),
