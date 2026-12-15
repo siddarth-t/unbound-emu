@@ -56,13 +56,40 @@ try {
   red(await pixel());
   await p.keyboard.up("KeyH");
   blue(await pixel());
+  await p.evaluate(() => {
+    window.pads = [
+      { connected: true, mapping: "standard", axes: [0, 0, 1, 0], buttons: [] },
+    ];
+    Object.defineProperty(navigator, "getGamepads", {
+      configurable: true,
+      value: () => window.pads,
+    });
+  });
+  red(await pixel());
+  await p.keyboard.down("KeyH");
+  await p.evaluate(() => (window.pads = []));
+  red(await pixel());
+  await p.keyboard.up("KeyH");
+  blue(await pixel());
+  await p.evaluate(() => {
+    Object.defineProperty(navigator, "getGamepads", {
+      configurable: true,
+      value: () => {
+        throw new DOMException("Blocked", "SecurityError");
+      },
+    });
+  });
+  await p.keyboard.down("KeyH");
+  red(await pixel());
+  await p.keyboard.up("KeyH");
+  blue(await pixel());
   await p.locator("#reset").click();
   await p
     .locator('#screen iframe[aria-busy="false"]')
     .waitFor({ timeout: 70000 });
   await p.locator("#exit").click();
   console.log(
-    "PASS GameCube native C-stick SI reads, opposing-key release and restart",
+    "PASS GameCube native C-stick SI reads, gamepad disconnect, keyboard fallback and restart",
   );
 } finally {
   await b.close();

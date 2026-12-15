@@ -6,7 +6,7 @@ Gameplay: fast-forward ratio from 1× to 8× in 0.5× steps; pause when hidden; 
 Audio: volume, mute, mute during fast-forward.
 Display: touch-controller visibility, performance panel, DS vertical/horizontal/swapped/single-screen layouts.
 Saves: backup interval (5/10/30 seconds), default slot (0–9).
-Keymapping: physical keyboard mappings for console buttons plus fast-forward, pause, save/load state and mute hotkeys. Duplicate bindings for the same console are rejected. Gamepads retain upstream standard mappings; gamepad remapping is not in this panel.
+Keymapping: physical keyboard mappings for console buttons plus fast-forward, pause, save/load state and mute hotkeys. Duplicate bindings for the same console are rejected. Gamepads use fixed mappings, including the [3DS and GameCube layouts](console-support.md#gamepads-for-3ds-and-gamecube).
 
 The speed switch is session state and starts OFF at each launch. It does not change the stored multiplier. Space toggles it by default; Settings → Keymapping changes this. Holding the key does not retrigger it. Toolbar speed and volume adjustments become overrides for the current game. Requested speed is a cap/target, not a guarantee that the device can sustain it.
 

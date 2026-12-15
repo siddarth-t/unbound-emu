@@ -1,3 +1,4 @@
+import { readStandardPad } from "./standard-pad";
 import { CoverCapture } from "../cover";
 import { connectPandaAudio, createPandaClock } from "./panda";
 import { createGameCubeAudio } from "./gamecube-audio";
@@ -82,6 +83,7 @@ export class OptionalCoreAdapter {
           speed: 1,
           clock: createPandaClock(),
           connectPandaAudio,
+          pollPad: () => this.pollPad(),
           logs: [],
           softwareVertex: this.softwareVertex,
           started: () => finish(),
@@ -142,6 +144,7 @@ if(u.core === 'gecko') {
   window.requestAnimationFrame = callback => raf(function tick(time) {
     if(u.failed) return;
     if(u.paused) { raf(tick); return; }
+    u.pollPad();
     u.frames++; callback(time);
     if (u.canvas) u.capture?.(u.canvas,false);
     if(u.audio && u.engine) { u.audio.push(u.engine.take_audio(),u.engine.audio_sample_rate()); u.timings=u.engine.frame_timings(); }
@@ -197,6 +200,7 @@ if(u.core === 'gecko') {
         if(u.failed)return;
         if(!u.paused) {
           try {
+            u.pollPad();
             const before=u.frames;
             u.clock.step(time,u.speed,runFrame);
             if(u.frames!==before) u.capture?.(canvas,true);
@@ -232,6 +236,7 @@ if(u.core === 'gecko') {
   }
   pause(value: boolean) {
     if (this.win?.unbound && !this.failed()) {
+      if (value) this.pollPad(true);
       this.win.unbound.paused = value;
       this.win.unbound.clock.reset();
       this.win.unbound.audio?.pause(value);
@@ -242,7 +247,61 @@ if(u.core === 'gecko') {
     return this.win?.unbound?.frames || 0;
   }
   private held = new Set<number>();
+  private keys = new Set<number>();
+  private padButtons = new Set<number>();
+  private padX = 0;
+  private padY = 0;
+  private padUnavailable = false;
+  private pollPad(release = false) {
+    const u = this.win?.unbound;
+    if (!u || !this.runtime || u.failed) return;
+    let pad: Gamepad | undefined;
+    if (
+      !release &&
+      !this.padUnavailable &&
+      document.hasFocus() &&
+      !document.hidden
+    ) {
+      try {
+        pad = navigator
+          .getGamepads?.()
+          .find(
+            (p): p is Gamepad => !!p?.connected && p.mapping === "standard",
+          );
+      } catch {
+        // Embeds may deny gamepad access. Keep keyboard input working.
+        this.padUnavailable = true;
+      }
+    }
+    if (!pad && !this.padButtons.size && !this.padX && !this.padY) return;
+    const { buttons, circleX, circleY } = pad
+      ? readStandardPad(u.core === "panda3ds", pad)
+      : { buttons: new Set<number>(), circleX: 0, circleY: 0 };
+    for (const key of this.padButtons)
+      if (!buttons.has(key) && !this.keys.has(key)) this.sendInput(key, false);
+    for (const key of buttons)
+      if (!this.padButtons.has(key) && !this.keys.has(key))
+        this.sendInput(key, true);
+    this.padButtons = buttons;
+    if (this.padX !== circleX || this.padY !== circleY) {
+      this.padX = circleX;
+      this.padY = circleY;
+      this.updateCircle();
+    }
+  }
+  private updateCircle() {
+    const x = Number(this.held.has(65539)) - Number(this.held.has(65538));
+    const y = Number(this.held.has(65536)) - Number(this.held.has(65537));
+    this.win?.unbound.module?._web_circle(
+      x ? x * 156 : this.padX,
+      y ? y * 156 : this.padY,
+    );
+  }
   input(button: number, down: boolean) {
+    down ? this.keys.add(button) : this.keys.delete(button);
+    if (!this.padButtons.has(button)) this.sendInput(button, down);
+  }
+  private sendInput(button: number, down: boolean) {
     const u = this.win?.unbound;
     if (!u) return;
     if (down) u.audio?.resume();
@@ -250,10 +309,7 @@ if(u.core === 'gecko') {
       if (button < 65536) u.module?._web_key(button, down ? 1 : 0);
       else {
         down ? this.held.add(button) : this.held.delete(button);
-        u.module?._web_circle(
-          (Number(this.held.has(65539)) - Number(this.held.has(65538))) * 156,
-          (Number(this.held.has(65536)) - Number(this.held.has(65537))) * 156,
-        );
+        this.updateCircle();
       }
     } else {
       const codes = [
@@ -351,6 +407,8 @@ if(u.core === 'gecko') {
     this.win = undefined;
     this.runtime = undefined;
     this.held.clear();
+    this.padButtons.clear();
+    this.keys.clear();
     for (const url of this.urls) URL.revokeObjectURL(url);
     this.urls = [];
   }

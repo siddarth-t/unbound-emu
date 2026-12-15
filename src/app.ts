@@ -193,7 +193,8 @@ function applySettings(resetSlot = false) {
         ? " · Pause: " +
           keyLabel(currentSettings["hotkey.pause"]) +
           " · Mute: " +
-          keyLabel(currentSettings["hotkey.mute"])
+          keyLabel(currentSettings["hotkey.mute"]) +
+          " · Press a button on a standard gamepad to connect."
         : "") +
       (supportsSetting(active.console, "speed")
         ? " · Fast-forward: " + keyLabel(currentSettings["hotkey.speed"])

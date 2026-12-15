@@ -185,6 +185,48 @@ try {
     await p.keyboard.press("Space");
     await f.waitForFunction(() => unbound.speed === 1);
     assert.ok((await level()) > 0);
+    // Exercise the actual keyboard and engine bridge with a simulated
+    // standard controller, including a shared press and disconnect.
+    await f.evaluate(() => {
+      const m = unbound.module,
+        key = m._web_key,
+        stick = m._web_circle;
+      window.keys = [];
+      window.circle = [];
+      m._web_key = (...args) => {
+        keys.push(args);
+        return key(...args);
+      };
+      m._web_circle = (...args) => {
+        circle.push(args);
+        return stick(...args);
+      };
+    });
+    await p.evaluate(() => {
+      window.pads = [
+        {
+          connected: true,
+          mapping: "standard",
+          axes: [0.59, -0.59],
+          buttons: [{}, { pressed: true }],
+        },
+      ];
+      Object.defineProperty(navigator, "getGamepads", {
+        configurable: true,
+        value: () => window.pads,
+      });
+    });
+    await f.waitForFunction(() => keys.length > 0 && circle.length > 0);
+    const [x, y] = await f.evaluate(() => circle.at(-1));
+    assert.ok(x > 0 && x < 156 && x === y);
+    assert.deepEqual(await f.evaluate(() => keys.at(-1)), [1, 1]);
+    await p.keyboard.down("KeyZ");
+    await p.evaluate(() => (window.pads = []));
+    await f.waitForFunction(() => circle.at(-1).every((v) => v === 0));
+    assert.deepEqual(await f.evaluate(() => keys), [[1, 1]]);
+    await p.keyboard.up("KeyZ");
+    assert.deepEqual(await f.evaluate(() => keys.at(-1)), [1, 0]);
+    await p.evaluate(() => delete navigator.getGamepads);
     assert.equal(await f.evaluate(() => unbound.softwareVertex), true);
     assert.match(
       await f.evaluate(() =>

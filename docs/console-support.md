@@ -18,6 +18,17 @@ Open **Settings â†’ Keymapping** to change global controls or **Game settings â†
 
 These are the initial single-player bindings. [Local multiplayer](settings.md#local-multiplayer-keyboard-controls) supports two Genesis controllers or four N64 controllers on one keyboard. Hardware rollover may limit simultaneous key presses. The GameCube adapter currently exposes one controller.
 
+## Gamepads for 3DS and GameCube
+
+Press a button on a connected controller while the game has focus. The player uses the first controller the browser recognizes with a standard layout. The keyboard stays active. Some embedded pages restrict gamepad access.
+
+| Console | Face buttons (bottom, right, left, top) | Sticks and shoulders |
+| --- | --- | --- |
+| 3DS | B, A, Y, X | Left stick controls the analog circle pad. Bumpers or triggers activate L/R. |
+| GameCube | A, X, B, Y | Left stick controls movement, right stick controls the C-stick. Both use digital directions. Triggers activate L/R, right bumper activates Z. |
+
+The D-pad and Start map directly. Back/Select maps to Select on 3DS. Keyboard remapping does not change these gamepad controls.
+
 ## Import and save limits
 
 | Console | Maximum file size | Notes |
