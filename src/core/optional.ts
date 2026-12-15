@@ -1,3 +1,4 @@
+import { CoverCapture } from "../cover";
 import { connectPandaAudio, createPandaClock } from "./panda";
 import { createGameCubeAudio } from "./gamecube-audio";
 import type { Game } from "./types";
@@ -12,6 +13,7 @@ export class OptionalCoreAdapter {
   runtime?: { paused: boolean };
   private urls: string[] = [];
   private win?: any;
+  private cover?: CoverCapture;
   private cancel?: () => void;
   constructor(
     private host: HTMLElement,
@@ -141,6 +143,7 @@ if(u.core === 'gecko') {
     if(u.failed) return;
     if(u.paused) { raf(tick); return; }
     u.frames++; callback(time);
+    if (u.canvas) u.capture?.(u.canvas,false);
     if(u.audio && u.engine) { u.audio.push(u.engine.take_audio(),u.engine.audio_sample_rate()); u.timings=u.engine.frame_timings(); }
   });
   const core = await import(u.js);
@@ -152,7 +155,7 @@ if(u.core === 'gecko') {
   u.rom = null; // The rebuilt engine owns its disc bytes; release the JS copy.
   const ready = setInterval(() => {
     const canvas = document.querySelector('canvas');
-    if(canvas) { clearInterval(ready); canvas.tabIndex=0; canvas.focus(); status.textContent=''; u.started(); }
+    if(canvas) { u.canvas=canvas; clearInterval(ready); canvas.tabIndex=0; canvas.focus(); status.textContent=''; u.started(); }
   }, 100);
 } else {
   const canvas = document.createElement('canvas'); canvas.id='gl'; canvas.width=u.screenLayout==='horizontal'?720:400; canvas.height=u.screenLayout==='horizontal'?240:480; canvas.tabIndex=0; document.body.append(canvas);
@@ -193,7 +196,11 @@ if(u.core === 'gecko') {
       const step=time=>{
         if(u.failed)return;
         if(!u.paused) {
-          try { u.clock.step(time,u.speed,runFrame); }
+          try {
+            const before=u.frames;
+            u.clock.step(time,u.speed,runFrame);
+            if(u.frames!==before) u.capture?.(canvas,true);
+          }
           catch(e){u.fail(String(e));return;}
         }
         requestAnimationFrame(step);
@@ -325,10 +332,17 @@ if(u.core === 'gecko') {
   }
   touchControls(_value: string) {}
   dsLayout(_value: string) {}
+  autoCover(enabled: boolean) {
+    if (enabled) this.cover ??= new CoverCapture();
+    else this.cover = undefined;
+    if (this.win) this.win.unbound.capture = this.cover?.sample;
+  }
   async screenshot(): Promise<Blob> {
-    throw Error("Choose Set cover to add an image for this console");
+    if (!this.cover) throw Error("Cover capture disabled");
+    return this.cover.screenshot();
   }
   dispose() {
+    this.autoCover(false);
     this.abort.abort();
     this.cancel?.();
     this.pause(true);

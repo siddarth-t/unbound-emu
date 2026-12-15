@@ -46,7 +46,7 @@ The standard build supports six consoles through four engines. 3DS and GameCube 
 
 ## Library and controls
 
-- Search, favorite, rename or sort games by title, last played or playtime. Choose a cover image or let the standard engines capture one when you exit.
+- Search, favorite, rename or sort games by title, last played or playtime. Choose a cover image or let the player capture one when you exit.
 - Set defaults in **Settings** and customize a title in **Game settings**. Use the fast-forward slider to choose a target speed and press **Space** to toggle it. Actual speed depends on the device and game.
 - For local multiplayer, go to **Settings → Keymapping**, choose **Sega Genesis / Mega Drive** or **Nintendo 64**, and select **Add Player**. Share one keyboard between two Genesis players or up to four N64 players. Adding a player preserves your existing bindings.
 

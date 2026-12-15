@@ -29,6 +29,7 @@ export function supportsSetting(consoleId: ConsoleId, id: string) {
     return consoleId === "3ds";
   return [
     "pauseHidden",
+    "autoCover",
     "showStats",
     "volume",
     "muted",

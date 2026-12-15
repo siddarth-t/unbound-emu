@@ -2,6 +2,25 @@ import { gamecubeProbe } from "./gamecube-probe.mjs";
 import { chromium } from "playwright";
 import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
+async function verifyCover(image) {
+  await image.waitFor({ timeout: 5000 });
+  const colors = await image.evaluate(async (img) => {
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = 4;
+    canvas.height = 4;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, 4, 4);
+    return [
+      ctx.getImageData(2, 0, 1, 1).data[0],
+      ctx.getImageData(2, 3, 1, 1).data[2],
+    ];
+  });
+  assert.ok(
+    colors.every((channel) => channel > 180),
+    "Cover retains the red and blue test pattern: " + colors,
+  );
+}
 await mkdir(".artifacts/engine-lab", { recursive: true });
 const b = await chromium.launch(
   process.platform === "win32" ? { channel: "msedge" } : {},
@@ -70,6 +89,18 @@ try {
   await p.locator("#exit").click();
   await p.waitForFunction(() => !document.querySelector("#screen iframe"));
   assert.equal(p.frames().length, 1);
+  await verifyCover(p.locator(".card .art img"));
+  await p.locator(".card .art").hover();
+  await p.locator(".remove-cover").click();
+  await p.locator(".card .art img").waitFor({ state: "detached" });
+  await p.getByRole("button", { name: "Play", exact: true }).click();
+  await p.locator('#screen iframe[aria-busy="false"]').waitFor();
+  f = p.frames().find((frame) => frame !== p.mainFrame());
+  await f.waitForFunction(() => unbound.frames > 5);
+  assert.equal(await f.evaluate(() => !!unbound.capture), false);
+  await p.locator("#exit").click();
+  await p.locator("#library").waitFor();
+  assert.equal(await p.locator(".card .art img").count(), 0);
   const root = process.env.UNBOUND_PANDA_ROOT;
   {
     // Minimal 3DSX with one ARM branch to itself. No game data required.
@@ -80,17 +111,15 @@ try {
     idle.writeUInt32LE(4096, 16);
     idle.writeUInt32LE(0xeafffffe, 56);
     const title = root ? "ctr-hello" : "idle";
-    await p
-      .locator("#roms")
-      .setInputFiles(
-        root
-          ? root + "/run/ctr-hello.3dsx"
-          : {
-              name: "idle.3dsx",
-              mimeType: "application/octet-stream",
-              buffer: idle,
-            },
-      );
+    await p.locator("#roms").setInputFiles(
+      root
+        ? root + "/run/ctr-hello.3dsx"
+        : {
+            name: "idle.3dsx",
+            mimeType: "application/octet-stream",
+            buffer: idle,
+          },
+    );
     const gameCard = p.locator(".card").filter({
       has: p.getByRole("heading", { name: title, exact: true }),
     });
@@ -264,13 +293,45 @@ try {
       await f.locator("canvas").evaluate((c) => [c.width, c.height]),
       [720, 240],
     );
+    if (!root) {
+      // The idle 3DSX has no graphics. Add a pattern to its real WebGL
+      // back buffer just before presentation, occupying the top screen only.
+      await f.evaluate(() => {
+        const gl = document.querySelector("canvas").getContext("webgl2");
+        const m = unbound.module,
+          frame = m._web_frame;
+        m._web_frame = () => {
+          const result = frame();
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.colorMask(true, true, true, true);
+          gl.enable(gl.SCISSOR_TEST);
+          gl.scissor(0, 120, 400, 120);
+          gl.clearColor(1, 0, 0, 1);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.scissor(0, 0, 400, 120);
+          gl.clearColor(0, 0, 1, 1);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.disable(gl.SCISSOR_TEST);
+          return result;
+        };
+      });
+      await p.waitForTimeout(1300);
+    }
     await p.locator("#exit").click();
     await p.waitForFunction(() => !document.querySelector("#screen iframe"));
     assert.equal(p.frames().length, 1);
+    if (!root) {
+      const cover = gameCard.locator(".art img");
+      await verifyCover(cover);
+      assert.deepEqual(
+        await cover.evaluate((img) => [img.naturalWidth, img.naturalHeight]),
+        [400, 240],
+      );
+    }
   }
   assert.deepEqual(errors, []);
   console.log(
-    "PASS optional console imports, launch, pause/resume, disabled features and exit cleanup",
+    "PASS optional console imports, launch, audio, shortcuts, pause/resume, covers and exit cleanup",
   );
 } finally {
   await b.close();

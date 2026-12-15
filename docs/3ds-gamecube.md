@@ -2,7 +2,7 @@
 
 **High resource use.** 3DS and GameCube share the main library, per-game keymapping and offline exporter. Each requires a separate engine build. Prepare the engines before importing games on a fresh installation.
 
-**Progress is lost on restart or exit.** Neither engine supports persistent game saves, memory cards or save states. Both support per-game audio settings and the **M** mute shortcut. On 3DS, **Space** toggles fast-forward at the chosen speed (1× to 8×). The player limits extra work on slow devices to keep controls responsive. GameCube has no fast-forward. Use **Set cover** for a custom image. Both support pause, restart, fullscreen and return to the library.
+**Progress is lost on restart or exit.** Neither engine supports persistent game saves, memory cards or save states. Both support per-game audio settings and the **M** mute shortcut. On 3DS, **Space** toggles fast-forward at the chosen speed (1× to 8×). The player limits extra work on slow devices to keep controls responsive. GameCube has no fast-forward. Both consoles can capture a library cover on exit. The player uses a recent nonblank frame (the top screen on 3DS). Choosing **Remove image** stops automatic capture for that game. Use **Set cover** for a custom image. Both support pause, restart, fullscreen and return to the library.
 
 | Console | What has worked | Limitations |
 | --- | --- | --- |

@@ -149,6 +149,11 @@ function setSpeedEnabled(enabled: boolean) {
     adapter.speed(enabled ? Number(currentSettings.speed) : 1);
   applyAudio();
 }
+function needsCover(game: Game) {
+  return Boolean(
+    currentSettings.autoCover && !game.cover && !game.coverDismissed,
+  );
+}
 function applySettings(resetSlot = false) {
   currentSettings = effectiveSettings(globalSettings, gameSettings);
   input("speed").value = String(currentSettings.speed);
@@ -163,8 +168,10 @@ function applySettings(resetSlot = false) {
     adapter.touchControls(String(currentSettings.touchControls));
     if (adapter instanceof EmulatorAdapter)
       adapter.performance(currentSettings);
-    if (adapter instanceof OptionalCoreAdapter)
+    if (adapter instanceof OptionalCoreAdapter) {
       adapter.layout(String(currentSettings.threeDsLayout));
+      adapter.autoCover(needsCover(active));
+    }
     if (active.console === "nds")
       adapter.dsLayout(String(currentSettings.dsLayout));
     const bindings = Array.from(
@@ -532,12 +539,7 @@ async function exit() {
     adapter?.pause(true);
     paused = true;
     await flush();
-    if (
-      currentSettings.autoCover &&
-      !active.cover &&
-      !active.coverDismissed &&
-      adapter?.runtime
-    ) {
+    if (needsCover(active) && adapter?.runtime) {
       try {
         const cover = await makeCover(await adapter.screenshot());
         await store.put("games", active.id, { ...active, cover });
