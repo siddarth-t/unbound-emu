@@ -2,7 +2,13 @@
 
 **High resource use.** 3DS and GameCube share the main library, per-game keymapping and offline exporter. Each requires a separate engine build. Prepare the engines before importing games on a fresh installation.
 
-**Progress is lost on restart or exit.** Neither engine supports persistent game saves, memory cards or save states. Both support per-game audio settings and the **M** mute shortcut. On 3DS, **Space** toggles fast-forward at the chosen speed (1× to 8×). The player limits extra work on slow devices to keep controls responsive. GameCube has no fast-forward. Both consoles can capture a library cover on exit. The player uses a recent nonblank frame (the top screen on 3DS). Choosing **Remove image** stops automatic capture for that game. Use **Set cover** for a custom image. Both support pause, restart, fullscreen and return to the library.
+**Save in the game, then choose Export save before restarting or leaving.** Choose Import save with the same game to restart with your backup. These engines keep in-game saves in memory for the session. The player does not create periodic browser copies.
+
+- GameCube starts with a blank 2 MiB Slot A card. If the game offers to format the new card, do so before saving. The backup contains the whole card.
+- 3DS collects the game's SaveData, SDMC and save format record. The limit is 32 MiB of data across 2,048 files and directories. 3DS save states are unavailable.
+- The binary .ue-save file includes the exact ROM hash and a SHA-256 integrity check. Use it with UnboundEMU and the same ROM. Raw card dumps and external save formats are unsupported.
+
+Both support per-game audio settings and the **M** mute shortcut. On 3DS, **Space** toggles fast-forward at the chosen speed (1× to 8×). The player limits extra work on slow devices to keep controls responsive. GameCube has no fast-forward. Both consoles can capture a library cover on exit. The player uses a recent nonblank frame (the top screen on 3DS). Choosing **Remove image** stops automatic capture for that game. Use **Set cover** for a custom image. Both support pause, restart, fullscreen and return to the library.
 
 | Console | What has worked | Limitations |
 | --- | --- | --- |
@@ -42,6 +48,8 @@ Keep the server running on port 4173. In a second PowerShell terminal, point `UN
 $env:UNBOUND_PANDA_ROOT = 'C:/path/to/panda3ds-webxr'
 node scripts/optional-cores-test.mjs
 node scripts/optional-cores-test.mjs --offline
+node scripts/manual-save-test.mjs
+node scripts/manual-save-test.mjs --offline
 node scripts/gamecube-disc-test.mjs --rvz --offline
 node scripts/gamecube-input-test.mjs --offline
 ```
@@ -138,4 +146,4 @@ The optimized local Sonic audio run completed the same scripted observation with
 
 The 3DS adapter transfers the imported byte buffer to Emscripten MEMFS instead of allocating another full-ROM copy. For the 512 MiB Mario test file this avoids a 512 MiB duplicate at that handoff. The loader releases its own reference after handing ownership to the iframe, and repeated application of an unchanged screen layout no longer resizes/clears the canvas or resets touch. Offline tests verify shared buffer ownership and that unchanged layouts make no native layout call. These are memory/startup and settings-path improvements, not a measured gameplay FPS gain.
 
-A player reported working 3DS gameplay after the compatibility fix. This is recorded separately from the automated Mario startup sequence. 3DS has no persistent saves or save states. Compatibility varies by game and device.
+A player reported working 3DS gameplay after the compatibility fix. This is recorded separately from the automated Mario startup sequence. 3DS supports manual save files. It has no save states. Compatibility varies by game and device.

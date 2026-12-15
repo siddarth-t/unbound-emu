@@ -1,3 +1,9 @@
+import {
+  cardName,
+  collectPandaSave,
+  installPandaSave,
+  type SaveFiles,
+} from "../manual-save";
 import { readStandardPad } from "./standard-pad";
 import { CoverCapture } from "../cover";
 import { connectPandaAudio, createPandaClock } from "./panda";
@@ -21,7 +27,7 @@ export class OptionalCoreAdapter {
     private softwareVertex = false,
     private screenLayout = "vertical",
   ) {}
-  async load(game: Game, rom: Uint8Array) {
+  async load(game: Game, rom: Uint8Array, backup?: SaveFiles) {
     const core = consoleById(game.console).core;
     const assets = (await getLock(this.abort.signal)).assets;
     const get = async (suffix: string, mime: string) => {
@@ -73,6 +79,9 @@ export class OptionalCoreAdapter {
         const d = frame.contentDocument!;
         w.unbound = {
           rom,
+          backup,
+          cardName,
+          installPandaSave,
           screenLayout: this.screenLayout,
           filename: game.filename,
           wasm,
@@ -88,6 +97,7 @@ export class OptionalCoreAdapter {
           softwareVertex: this.softwareVertex,
           started: () => finish(),
         };
+        backup = undefined;
         rom = new Uint8Array(); // Ownership now belongs to the iframe runtime.
         w.unbound.fail = (message: string) => {
           if (this.abort.signal.aborted) return;
@@ -154,7 +164,9 @@ if(u.core === 'gecko') {
   u.engine=core;
   if(core.take_audio) { u.audio=(${createGameCubeAudio.toString()})(); }
   core.set_perf_overlay?.(false);
-  core.start_emulator(u.rom, u.filename, undefined);
+  if(u.backup && !core.export_card) throw Error("Update the GameCube engine to import saves.");
+  core.start_emulator(u.rom, u.filename, undefined, u.backup?.get(u.cardName));
+  u.backup=null;
   u.rom = null; // The rebuilt engine owns its disc bytes; release the JS copy.
   const ready = setInterval(() => {
     const canvas = document.querySelector('canvas');
@@ -183,6 +195,8 @@ if(u.core === 'gecko') {
       M.FS.writeFile(path,u.rom,{canOwn:true});
       u.romBufferShared=M.FS.lookupPath(path).node.contents.buffer===u.rom.buffer;
       u.rom=null;
+      if(u.backup) u.installPandaSave(M.FS,u.backup);
+      u.backup=null;
       if(!M.ccall('web_load','number',['string'],[path])) throw Error('Game rejected; use decrypted 3DS files or 3DSX homebrew');
       u.module=M;
       u.audio=u.connectPandaAudio(window.miniaudio);
@@ -364,6 +378,14 @@ if(u.core === 'gecko') {
       } else send(button, down);
     }
   }
+  manualSave(): SaveFiles {
+    const u = this.win?.unbound;
+    if (u?.core === "panda3ds") return collectPandaSave(u.module.FS);
+    if (!u?.engine?.export_card)
+      throw Error("Update the GameCube engine to export saves.");
+    return new Map([[cardName, u.engine.export_card()]]);
+  }
+  // Periodic cartridge backups only apply to the standard engines.
   save() {
     return null;
   }

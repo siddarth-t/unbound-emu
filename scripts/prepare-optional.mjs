@@ -35,6 +35,15 @@ for (const [name, file] of [
     "local Gecko disc-enabled build",
   ]);
 }
+const loader = specs
+  .find(([name]) => name === "gecko-loader.js")[1]
+  .toString("utf8");
+for (const name of ["export_card", "save_snapshot", "restore_snapshot"]) {
+  if (!loader.includes("export function " + name + "("))
+    throw Error(
+      "Rebuild Gecko with the current engines/gecko-disc.patch before preparing assets.",
+    );
+}
 const assets = [];
 await mkdir("public/vendor/cores", { recursive: true });
 for (const [name, bytes, url] of specs) {

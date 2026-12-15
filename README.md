@@ -42,7 +42,7 @@ The standard build supports six consoles through four engines. 3DS and GameCube 
 | Nintendo 3DS | Panda3DS | `.3dsx`, decrypted `.3ds`, `.cci`, `.cxi` | Optional · High resource use |
 | Nintendo GameCube | Gecko | `.dol`, `.iso`, `.gcm`, `.rvz` (Zstd or uncompressed) | Optional · High resource use |
 
-**3DS and GameCube have no persistent saves or save states.** Both support volume and mute. Fast-forward is available on 3DS but unavailable on GameCube. They can use several GiB of memory and may run slowly or fail to start. See [controls and format limits](docs/console-support.md) and [tested examples](docs/3ds-gamecube.md) before playing.
+**For 3DS and GameCube, save in the game and use Export save before leaving.** Import the .ue-save file with the same game to resume. Both support volume and mute. Fast-forward is available on 3DS but unavailable on GameCube. They can use several GiB of memory and may run slowly or fail to start. See [controls and format limits](docs/console-support.md) and [tested examples](docs/3ds-gamecube.md) before playing.
 
 ## Library and controls
 

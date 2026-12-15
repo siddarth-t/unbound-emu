@@ -40,6 +40,7 @@ bios/
 
 # Cartridge saves, memory cards and emulator states
 *.sav
+*.ue-save
 *.srm
 *.dsv
 *.eep

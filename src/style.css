@@ -507,7 +507,9 @@ select:disabled {
   letter-spacing: normal;
 }
 .resource-warning {
-  padding: 12px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px 10px;
   border: 1px solid #bd86ef;
   border-radius: 8px;
   background: #20132e;

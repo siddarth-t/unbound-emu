@@ -1,3 +1,9 @@
+import {
+  encodeBackup,
+  decodeBackup,
+  maxBackupBytes,
+  type SaveFiles,
+} from "./manual-save";
 import { playerCount, bindingId } from "./multiplayer";
 import { SettingsPanel } from "./settings-panel";
 import { KeyboardInput } from "./input";
@@ -404,7 +410,7 @@ async function importFiles(files: FileList | File[]) {
   render();
   notice(added + " game" + (added === 1 ? "" : "s") + " imported.");
 }
-async function launch(game: Game) {
+async function launch(game: Game, backup?: SaveFiles) {
   if (loading) return;
   await exit();
   if (loading) return;
@@ -424,22 +430,23 @@ async function launch(game: Game) {
     c.name + (c.optionalCore ? " · " + resourceLabel : "");
   $("resourceWarning").hidden = !c.optionalCore;
   $("resourceWarning").textContent = c.optionalCore
-    ? "Progress is lost on restart or exit. Save states are unavailable. " +
-      c.controls
+    ? "Export your save before restarting or leaving."
     : "";
   const speedAvailable = supportsSetting(c.id, "speed");
   $("speedControls").hidden = !speedAvailable;
   input("speed").disabled = input("speedToggle").disabled = !speedAvailable;
-  $("saveControls").hidden = !c.capabilities.states;
+  input("saveFile").accept = c.optionalCore ? ".ue-save" : "";
+  $("slotLabel").hidden = !c.capabilities.states;
+  for (const id of ["exportSave", "importSave"])
+    ($(id) as HTMLButtonElement).disabled = true;
   for (const id of [
     "saveState",
     "loadState",
     "exportState",
     "importState",
-    "exportSave",
-    "importSave",
     "slot",
   ]) {
+    $(id).hidden = !c.capabilities.states;
     ($(id) as HTMLButtonElement).disabled = !c.capabilities.states;
   }
   ($("pause") as HTMLButtonElement).disabled = false;
@@ -460,7 +467,9 @@ async function launch(game: Game) {
     const rom = await store.getRom(game.id);
     if (cancelled()) return;
     if (!rom) throw Error("Stored ROM is missing");
-    const saved = await store.get<Uint8Array>("saves", game.id);
+    const saved = c.optionalCore
+      ? undefined
+      : await store.get<Uint8Array>("saves", game.id);
     if (cancelled()) return;
     instance = c.optionalCore
       ? new OptionalCoreAdapter(
@@ -470,7 +479,9 @@ async function launch(game: Game) {
         )
       : new EmulatorAdapter($("screen"), currentSettings);
     adapter = instance;
-    await instance.load(game, rom, saved);
+    if (instance instanceof OptionalCoreAdapter)
+      await instance.load(game, rom, backup);
+    else await instance.load(game, rom, saved);
     if (cancelled()) {
       instance.dispose();
       return;
@@ -482,6 +493,8 @@ async function launch(game: Game) {
     previousFrames = adapter.frames();
     keyboard.attach(adapter.frame?.contentWindow);
     applySettings(true);
+    for (const id of ["exportSave", "importSave"])
+      ($(id) as HTMLButtonElement).disabled = false;
     lastBackup = performance.now();
     syncPauseState();
     notice("");
@@ -661,6 +674,11 @@ input("stateFile").onchange = handle(async () => {
 });
 $("exportSave").onclick = handle(async () => {
   const game = requireGame();
+  if (adapter instanceof OptionalCoreAdapter) {
+    const bytes = await encodeBackup(game, adapter.manualSave());
+    download(game.title + ".ue-save", bytes);
+    return;
+  }
   await flush();
   const data = adapter!.save();
   if (!data?.length) throw Error("This game has not produced a cartridge save");
@@ -670,7 +688,21 @@ $("importSave").onclick = () => input("saveFile").click();
 input("saveFile").onchange = handle(async () => {
   const game = requireGame();
   const file = input("saveFile").files?.[0];
+  input("saveFile").value = "";
   if (!file) return;
+  if (adapter instanceof OptionalCoreAdapter) {
+    const current = adapter;
+    if (file.size > maxBackupBytes) throw Error("Save too large.");
+    const files = await decodeBackup(
+      game,
+      new Uint8Array(await file.arrayBuffer()),
+    );
+    if (current !== adapter || active !== game || loading) return;
+    if (!confirm("Restart with this save? Unsaved progress will be lost."))
+      return;
+    await launch(game, files);
+    return;
+  }
   if (file.size > 16 * 1024 * 1024) throw Error("Save too large");
   const bytes = new Uint8Array(await file.arrayBuffer());
   validateSave(bytes);
@@ -681,7 +713,6 @@ input("saveFile").onchange = handle(async () => {
   adapter = undefined;
   active = undefined;
   await store.put("saves", game.id, bytes);
-  input("saveFile").value = "";
   await launch(game);
 });
 const selectedCores = () =>

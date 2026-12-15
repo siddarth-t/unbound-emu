@@ -43,4 +43,4 @@ The D-pad and Start map directly. Back/Select maps to Select on 3DS. Keyboard re
 
 For standard consoles, cartridge saves and state slots 0–9 are separate. Available save data depends on the game and core. The N64 tests check save-buffer transfer, while long-term EEPROM, Flash and Controller Pak durability need more testing. Keep an exported backup.
 
-**3DS and GameCube cannot persist game progress.** Their library entries and settings survive a reload, but closing or restarting a game loses the running session. See [3DS and GameCube troubleshooting](3ds-gamecube.md).
+**3DS and GameCube use manual save transfers.** Save in the game first and export a .ue-save file. Import it with the same game to restart with that data. See [3DS and GameCube troubleshooting](3ds-gamecube.md).

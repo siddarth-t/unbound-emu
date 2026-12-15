@@ -12,10 +12,40 @@ index afef07e..9e4de3c 100644
 --- a/crates/backend-wgpu/src/lib.rs
 +++ b/crates/backend-wgpu/src/lib.rs
 @@ -1124,3 +1124,3 @@ impl GxRenderer {
- 
+
 -    pub(crate) fn submit_pending(&mut self, queue: &wgpu::Queue) -> Option<wgpu::SubmissionIndex> {
 +    pub fn submit_pending(&mut self, queue: &wgpu::Queue) -> Option<wgpu::SubmissionIndex> {
          // Ship any staged texture-decode input through ONE `write_buffer_with`
+diff --git a/crates/gecko/src/flipper/exi.rs b/crates/gecko/src/flipper/exi.rs
+index e42a1d7..70d1af7 100644
+--- a/crates/gecko/src/flipper/exi.rs
++++ b/crates/gecko/src/flipper/exi.rs
+@@ -85,2 +85,7 @@ impl ExternalInterface {
+
++    pub fn slot_a(&mut self) -> Option<&mut [u8]> {
++        self.devices[0][0].as_mut()?.as_any_mut()?
++            .downcast_mut::<memcard::ExiMemoryCard>().map(|card| card.contents())
++    }
++
+     pub fn macronix_mut(&mut self) -> Option<&mut macronix::ExiMacronix> {
+diff --git a/crates/gecko/src/flipper/exi/memcard.rs b/crates/gecko/src/flipper/exi/memcard.rs
+index 9c9f8fb..78b7727 100644
+--- a/crates/gecko/src/flipper/exi/memcard.rs
++++ b/crates/gecko/src/flipper/exi/memcard.rs
+@@ -99,2 +99,6 @@ impl ExiMemoryCard {
+
++    pub(super) fn contents(&mut self) -> &mut [u8] {
++        &mut self.data
++    }
++
+     fn flush(&self) {
+@@ -121,2 +125,6 @@ impl ExiMemoryCard {
+ impl super::device::ExiDevice for ExiMemoryCard {
++    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
++        Some(self)
++    }
++
+     fn on_select(&mut self) {
 diff --git a/crates/web/Cargo.lock b/crates/web/Cargo.lock
 index 7424c2c..f02e9af 100644
 --- a/crates/web/Cargo.lock
@@ -40,11 +70,11 @@ index ee61bb4..f90504b 100644
 +codegen-units = 1
 +lto = 'fat'
 diff --git a/crates/web/src/lib.rs b/crates/web/src/lib.rs
-index 6085a00..4ac0611 100644
+index 6085a00..a28c92a 100644
 --- a/crates/web/src/lib.rs
 +++ b/crates/web/src/lib.rs
 @@ -23,2 +23,25 @@ mod debug_ui;
- 
+
 +thread_local! {
 +    static AUDIO: RefCell<(Vec<f32>, u32)> = RefCell::new((Vec::new(), 32000));
 +    static OVERLAY: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
@@ -70,15 +100,15 @@ index 6085a00..4ac0611 100644
 +
  const BLIT_SHADER: &str = "
 @@ -326,2 +349,3 @@ impl State {
- 
+
 +        let emu_start = web_sys::window().unwrap().performance().unwrap().now();
          // Run emulation (queues GxActions into the WebSink).
 @@ -331,2 +355,3 @@ impl State {
          emulator.run_until_vsync();
 +        let emu_end = web_sys::window().unwrap().performance().unwrap().now();
- 
+
 @@ -354,2 +379,7 @@ impl State {
- 
+
 +        // VSync can split a GX draw batch before CopyXfb arrives. Consume its
 +        // vertices before the next frame resets the shared scratch epoch.
 +        self.gx_renderer.flush_pending_draws(&self.device, &self.queue);
@@ -86,20 +116,77 @@ index 6085a00..4ac0611 100644
 +
          let frame = match self.surface.get_current_texture() {
 @@ -363,2 +393,3 @@ impl State {
- 
+
 +        if OVERLAY.with(|v|v.get()) {
          // egui overlay
 @@ -429,2 +460,4 @@ impl State {
- 
+
 +        }
 +        TIMINGS.with(|v| *v.borrow_mut() = vec![emu_end-emu_start, web_sys::window().unwrap().performance().unwrap().now()-emu_end]);
          frame.present();
-@@ -575,3 +608,3 @@ impl ApplicationHandler for App {
+@@ -477,4 +510,37 @@ type SharedState = Rc<RefCell<Option<State>>>;
+
++// One emulator per player iframe. Keep a weak reference so the browser
++// controls can access the machine between frames, including while paused.
++type Machine = RefCell<GameCube>;
++thread_local! {
++    static ACTIVE: RefCell<std::rc::Weak<Machine>> = RefCell::new(std::rc::Weak::new());
++}
++
++fn with_machine<T>(f: impl FnOnce(&mut GameCube) -> Result<T, JsValue>) -> Result<T, JsValue> {
++    let machine = ACTIVE.with(|slot| slot.borrow().upgrade()).ok_or("No running GameCube")?;
++    let mut machine = machine.try_borrow_mut().map_err(|_| "GameCube is busy")?;
++    f(&mut machine)
++}
++
++#[wasm_bindgen]
++pub fn export_card() -> Result<Vec<u8>, JsValue> {
++    with_machine(|machine| Ok(machine.exi.slot_a().ok_or("No memory card")?.to_vec()))
++}
++
++#[wasm_bindgen]
++pub fn save_snapshot() -> Result<Vec<u8>, JsValue> {
++    with_machine(|machine| machine.save_state().map_err(|error| error.to_string().into()))
++}
++
++#[wasm_bindgen]
++pub fn restore_snapshot(bytes: &[u8]) -> Result<(), JsValue> {
++    if bytes.len() < 17 || bytes.len() > 64 * 1024 * 1024
++        || u64::from_le_bytes(bytes[9..17].try_into().unwrap()) > 96 * 1024 * 1024
++    {
++        return Err("Invalid GameCube snapshot size".into());
++    }
++    with_machine(|machine| machine.load_state(bytes).map_err(|error| error.to_string().into()))
++}
++
+ struct App {
+-    emulator: GameCube,
++    emulator: Rc<Machine>,
+     input: HostInput,
+@@ -540,3 +606,3 @@ impl ApplicationHandler for App {
+
+-                    self.emulator.apply_host_input(&self.input);
++                    self.emulator.borrow_mut().apply_host_input(&self.input);
+                 }
+@@ -547,3 +613,3 @@ impl ApplicationHandler for App {
+                         state.render(
+-                            &mut self.emulator,
++                            &mut self.emulator.borrow_mut(),
+                             &self.action_queue,
+@@ -560,5 +626,5 @@ impl ApplicationHandler for App {
+                         if self.freecam_input_blocked {
+-                            self.emulator.apply_host_input(&HostInput::gc_connected());
++                            self.emulator.borrow_mut().apply_host_input(&HostInput::gc_connected());
+                         } else {
+-                            self.emulator.apply_host_input(&self.input);
++                            self.emulator.borrow_mut().apply_host_input(&self.input);
+                         }
+@@ -575,3 +641,3 @@ impl ApplicationHandler for App {
  #[wasm_bindgen]
 -pub fn start_emulator(rom_data: &[u8], filename: String, dsp_irom: Option<Vec<u8>>) {
-+pub fn start_emulator(rom_data: Vec<u8>, filename: String, dsp_irom: Option<Vec<u8>>) {
++pub fn start_emulator(rom_data: Vec<u8>, filename: String, dsp_irom: Option<Vec<u8>>, card: Option<Vec<u8>>) {
      console_error_panic_hook::set_once();
-@@ -580,5 +613,9 @@ pub fn start_emulator(rom_data: &[u8], filename: String, dsp_irom: Option<Vec<u8
+@@ -580,5 +646,9 @@ pub fn start_emulator(rom_data: &[u8], filename: String, dsp_irom: Option<Vec<u8
      let mut emulator = if name.ends_with(".bin") || name.ends_with(".ipl") {
 -        GameCube::with_ipl(rom_data, false)
 +        GameCube::with_ipl(&rom_data, false)
@@ -111,13 +198,27 @@ index 6085a00..4ac0611 100644
 -        let dol = Dol::parse(rom_data.to_vec());
 +        let dol = Dol::parse(rom_data);
          GameCube::with_image(&dol)
-@@ -590,2 +627,5 @@ pub fn start_emulator(rom_data: &[u8], filename: String, dsp_irom: Option<Vec<u8
- 
+@@ -590,2 +660,14 @@ pub fn start_emulator(rom_data: &[u8], filename: String, dsp_irom: Option<Vec<u8
+
++    let size = card.as_ref().map_or(2 * 1024 * 1024, Vec::len);
++    if !size.is_power_of_two() || !(524288..=16777216).contains(&size) {
++        wasm_bindgen::throw_str("Invalid GameCube card size");
++    }
++    emulator.insert_memory_card(0, None, (size / 8192) as u32);
++    if let Some(data) = card {
++        emulator.exi.slot_a().unwrap().copy_from_slice(&data);
++    }
++
 +    AUDIO.with(|a| *a.borrow_mut() = (Vec::new(), emulator.ai.control.aid_sample_rate_hz()));
 +    emulator.audio_sink = Box::new(WebAudioSink);
 +
      let input = HostInput::gc_connected();
-@@ -635,2 +675,6 @@ fn update_pad(pad: &mut PadStatus, key: KeyCode, pressed: bool) {
+@@ -606,2 +688,4 @@ pub fn start_emulator(rom_data: &[u8], filename: String, dsp_irom: Option<Vec<u8
+     let event_loop = EventLoop::new().unwrap();
++    let emulator = Rc::new(RefCell::new(emulator));
++    ACTIVE.with(|slot| *slot.borrow_mut() = Rc::downgrade(&emulator));
+     let app = App {
+@@ -635,2 +719,6 @@ fn update_pad(pad: &mut PadStatus, key: KeyCode, pressed: bool) {
          KeyCode::ArrowRight => pad.stick_x = if pressed { STICK_MAX } else { STICK_CENTER },
 +        KeyCode::KeyT => pad.substick_y = if pressed { STICK_MAX } else { STICK_CENTER },
 +        KeyCode::KeyG => pad.substick_y = if pressed { STICK_MIN } else { STICK_CENTER },
