@@ -186,10 +186,10 @@ export const consoles: ConsoleManifest[] = [
     bios: "No proprietary firmware included",
     controls:
       "Large discs can require several GiB of memory. Audio may stutter at low speeds.",
-    version: "gecko-2",
+    version: "gecko-3",
     standalone: true,
     optionalCore: true,
-    capabilities: { states: false, touch: false, debug: false },
+    capabilities: { states: true, touch: false, debug: false },
   },
 ];
 consoles.splice(

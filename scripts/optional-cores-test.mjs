@@ -70,7 +70,8 @@ try {
   );
   let f = p.frames().find((f) => f !== p.mainFrame());
   await f.waitForFunction(() => window.unbound.frames > 20);
-  assert.equal(await p.locator("#saveState").isDisabled(), true);
+  assert.ok(await p.locator("#saveState").isEnabled());
+  assert.ok(await p.locator("#importState").isHidden());
   assert.ok(await p.locator("#speedControls").isHidden());
   assert.ok(await p.locator("#saveControls").isVisible());
   assert.ok(await p.locator("#exportSave").isEnabled());
@@ -81,6 +82,9 @@ try {
       .evaluate((el) => el.offsetWidth < el.parentElement.clientWidth / 2),
   );
   await p.locator("#gameSettings").click();
+  await p.getByRole("button", { name: "Saves", exact: true }).click();
+  assert.ok(await p.locator("#setting-stateSlot").isVisible());
+  assert.equal(await p.locator("#setting-saveInterval").count(), 0);
   await p.getByRole("button", { name: "Audio", exact: true }).click();
   assert.ok(await p.locator("#setting-volume").isVisible());
   assert.ok(await p.locator("#setting-muted").isVisible());

@@ -25,6 +25,8 @@ export interface SettingDefinition {
 // Keep hidden shortcuts from intercepting or conflicting with controller keys.
 export function supportsSetting(consoleId: ConsoleId, id: string) {
   if (!consoleById(consoleId).optionalCore) return true;
+  if (["stateSlot", "hotkey.save", "hotkey.load"].includes(id))
+    return consoleById(consoleId).capabilities.states;
   if (["speed", "muteFast", "hotkey.speed"].includes(id))
     return consoleId === "3ds";
   return [

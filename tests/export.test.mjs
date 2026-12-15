@@ -25,7 +25,7 @@ test("registry has unique ids, known assets and screen metadata", async () => {
     assert.ok(c.screens.every((s) => s.width > 0 && s.height > 0));
     if (c.optionalCore) {
       assert.ok(["panda3ds", "gecko"].includes(c.core));
-      assert.equal(c.capabilities.states, false);
+      assert.equal(c.capabilities.states, c.id === "gamecube");
     } else
       assert.ok(
         lock.assets.some((a) => a.path === "cores/" + c.core + "-wasm.data"),

@@ -1,3 +1,4 @@
+import { pandaSaveProbe } from "./panda-save-probe.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { resolve } from "node:path";
@@ -91,6 +92,28 @@ try {
   assert.equal(await card(next.f), 0);
   const loaded = await restore(next.p, cardFile);
   assert.equal(await card(loaded), 1);
+  await next.p.locator("#slot").selectOption("9");
+  await next.p.locator("#saveState").click();
+  await next.p.getByText("State saved in slot 9").waitFor();
+  await next.p.locator("#exit").click();
+  await next.p.locator("#library").waitFor();
+  await next.p.reload();
+  await next.p.getByRole("button", { name: "Play", exact: true }).click();
+  const fresh = await ready(next.p);
+  assert.equal(await card(fresh), 0);
+  await next.p.locator("#pause").click();
+  await next.p.locator("#slot").selectOption("9");
+  await next.p.locator("#loadState").click();
+  await next.p.getByText("State restored").waitFor();
+  assert.equal(await card(fresh), 1);
+  assert.ok(await fresh.evaluate(() => unbound.paused));
+  const at = await fresh.evaluate(() => unbound.frames);
+  await next.p.locator("#pause").click();
+  await fresh.waitForFunction((n) => unbound.frames > n + 5, at);
+  assert.equal(await card(fresh), 1);
+  console.log(
+    "PASS GameCube slot 9 after reload, paused restore and resumed emulation",
+  );
   await next.p.locator("#exit").click();
   await next.p.locator("#library").waitFor();
   await noCartridgeCopies(next.p);
@@ -99,18 +122,15 @@ try {
     "PASS Slot A read, write, download and import across clean profiles",
   );
 
-  // The idle homebrew loop has no save menu. Supply test files through the
-  // real emulated filesystem, including the archive metadata and SD data.
-  const idle = Buffer.alloc(56 + 4096);
-  idle.write("3DSX");
-  idle.writeUInt16LE(32, 4);
-  idle.writeUInt16LE(8, 6);
-  idle.writeUInt32LE(4096, 16);
-  idle.writeUInt32LE(0xeafffffe, 56);
-  const first = await launch("test.3dsx", idle);
+  const program = pandaSaveProbe();
+  const first = await launch("test.3dsx", program);
   assert.ok(await first.p.locator("#saveState").isHidden());
-  await first.p.locator("#exportSave").click();
-  await first.p.getByText(/No save data yet/).waitFor();
+  const counter = (frame) =>
+    frame.evaluate(
+      () => unbound.module.FS.readFile("/libsdl/Alber/game/SaveData/p")[0],
+    );
+  assert.equal(await counter(first.f), 1);
+  // Also check nested files and empty directories in the SD archive.
   await first.f.evaluate(() => {
     const fs = unbound.module.FS,
       dir = "/libsdl/Alber/game/";
@@ -118,27 +138,32 @@ try {
     fs.mkdirTree(dir + "SDMC/empty");
     fs.writeFile(dir + "SaveData/slot/main", new Uint8Array([42, 0, 255]));
     fs.writeFile(dir + "SDMC/extra", new Uint8Array([9]));
-    fs.writeFile(dir + "FormatInfo/SaveData.format", new Uint8Array([1, 2]));
   });
   const file = await backup(first.p);
   await first.p.context().close();
-  const second = await launch("test.3dsx", idle);
+  const second = await launch("test.3dsx", program);
   await second.p.locator("#saveFile").setInputFiles(cardFile);
   await second.p.getByText(/Choose a valid UnboundEMU save/).waitFor();
   assert.ok(!second.f.isDetached());
+  assert.equal(await counter(second.f), 1);
   const after = await restore(second.p, file);
+  assert.equal(
+    await counter(after),
+    2,
+    "The 3DS program read and incremented its imported save",
+  );
   assert.deepEqual(
     await after.evaluate(() => {
       const fs = unbound.module.FS,
         dir = "/libsdl/Alber/game/";
       return [
-        ["SaveData/slot/main", "SDMC/extra", "FormatInfo/SaveData.format"].map(
-          (name) => Array.from(fs.readFile(dir + name)),
+        ["SaveData/slot/main", "SDMC/extra"].map((name) =>
+          Array.from(fs.readFile(dir + name)),
         ),
         fs.isDir(fs.stat(dir + "SDMC/empty").mode),
       ];
     }),
-    [[[42, 0, 255], [9], [1, 2]], true],
+    [[[42, 0, 255], [9]], true],
   );
   await second.p.locator("#exit").click();
   await second.p.locator("#library").waitFor();

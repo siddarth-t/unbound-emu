@@ -48,7 +48,7 @@ test("shortcuts only reserve keys for supported actions", () => {
     "hotkey.speed": "KeyX",
     "hotkey.save": "KeyZ",
   });
-  assert.deepEqual(bindingConflicts(settings, "gamecube"), []);
+  assert.equal(bindingConflicts(settings, "gamecube").length, 1);
   assert.equal(bindingConflicts(settings, "3ds").length, 1);
   assert.equal(bindingConflicts(settings, "gba").length, 2);
 });

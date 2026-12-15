@@ -16,6 +16,7 @@ import { consoleById } from "../registry";
 // operations fail explicitly; no synthetic save data is ever produced.
 export class OptionalCoreAdapter {
   frame?: HTMLIFrameElement;
+  buildId = "";
   private abort = new AbortController();
   runtime?: { paused: boolean };
   private urls: string[] = [];
@@ -36,6 +37,7 @@ export class OptionalCoreAdapter {
         throw Error(
           "This build is missing the console engine. Use an export that includes it or run scripts/prepare-optional.mjs and rebuild.",
         );
+      if (suffix === "wasm.data") this.buildId = asset.sha256;
       const url = URL.createObjectURL(
         new Blob([byteBuffer(await assetBytes(asset, this.abort.signal))], {
           type: mime,
@@ -390,10 +392,24 @@ if(u.core === 'gecko') {
     return null;
   }
   state(): Uint8Array {
-    throw Error("Save states are unavailable on this console");
+    const u = this.win?.unbound;
+    if (!u?.engine?.save_snapshot || u.failed)
+      throw Error("GameCube state capture is unavailable.");
+    return new Uint8Array(u.engine.save_snapshot());
   }
-  restore(_data: Uint8Array) {
-    throw Error("Save states are unavailable on this console");
+  restore(data: Uint8Array) {
+    const u = this.win?.unbound;
+    if (!u?.engine?.restore_snapshot || u.failed)
+      throw Error("GameCube state loading is unavailable.");
+    u.audio?.pause(true);
+    try {
+      u.engine.restore_snapshot(data);
+    } catch (error) {
+      u.fail("Could not restore this state. " + String(error));
+      throw error;
+    } finally {
+      if (!u.paused) u.audio?.pause(false);
+    }
   }
   reset() {
     throw Error("Exit and reopen this game to restart");

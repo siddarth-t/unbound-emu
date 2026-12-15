@@ -59,6 +59,8 @@ The standard build supports six consoles through four engines. 3DS and GameCube 
 
 ## Keep your progress
 
+GameCube also supports manual **Save state** and **Load state** in local slots 0–9. A state restores the entire session, including Slot A. These slots require the same game and engine build. Use **Export save** to move progress between devices. 3DS has no state support.
+
 On standard consoles, use the game's save menu and **Export save** to back up cartridge data. **Save state** captures a separate snapshot in one of ten slots (0–9). State files need the same game and a compatible core version.
 
 Storage is local to the browser profile and site. Opening the same URL elsewhere does **not** sync saves. Export a backup before clearing site data, switching devices or moving an HTML file. On the other device, import the same game, launch it and use **Import save** or **Import state**.

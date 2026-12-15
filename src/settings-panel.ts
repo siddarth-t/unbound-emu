@@ -72,8 +72,12 @@ export class SettingsPanel {
   private render() {
     const optionalCore =
       !!this.game && !!consoleById(this.game.console).optionalCore;
-    if (optionalCore && ["Performance", "Saves"].includes(this.section))
-      this.section = "Keymapping";
+    const hideSection = (section: string) =>
+      optionalCore &&
+      (section === "Performance" ||
+        (section === "Saves" &&
+          !supportsSetting(this.game!.console, "stateSlot")));
+    if (hideSection(this.section)) this.section = "Keymapping";
     const tabs = document.getElementById("settingsTabs")!;
     tabs.replaceChildren();
     for (const section of [
@@ -84,7 +88,7 @@ export class SettingsPanel {
       "Saves",
       "Keymapping",
     ]) {
-      if (optionalCore && ["Saves", "Performance"].includes(section)) continue;
+      if (hideSection(section)) continue;
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = section;

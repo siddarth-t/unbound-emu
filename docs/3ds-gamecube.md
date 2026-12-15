@@ -8,6 +8,14 @@
 - 3DS collects the game's SaveData, SDMC and save format record. The limit is 32 MiB of data across 2,048 files and directories. 3DS save states are unavailable.
 - The binary .ue-save file includes the exact ROM hash and a SHA-256 integrity check. Use it with UnboundEMU and the same ROM. Raw card dumps and external save formats are unsupported.
 
+### GameCube state slots
+
+Choose a slot from 0 to 9. **Save state** (F2) takes a compressed snapshot on demand. **Load state** (F4) restores the machine and its memory card together, replacing the running session. Export any newer in-game save first. Slots use local browser storage and require the same ROM and Gecko WASM build. Each save replaces the previous snapshot in that slot. No slots are created automatically.
+
+State files contain native engine structures, so the browser player only loads its own local snapshots. Use manual save files to transfer progress. A snapshot can briefly pause gameplay and needs additional working memory. Size and speed depend on the game.
+
+### Player controls
+
 Both support per-game audio settings and the **M** mute shortcut. On 3DS, **Space** toggles fast-forward at the chosen speed (1× to 8×). The player limits extra work on slow devices to keep controls responsive. GameCube has no fast-forward. Both consoles can capture a library cover on exit. The player uses a recent nonblank frame (the top screen on 3DS). Choosing **Remove image** stops automatic capture for that game. Use **Set cover** for a custom image. Both support pause, restart, fullscreen and return to the library.
 
 | Console | What has worked | Limitations |
@@ -42,7 +50,7 @@ In **Export HTML**, the optional engines start unchecked. A local export with al
 
 ## Run the probes
 
-Keep the server running on port 4173. In a second PowerShell terminal, point `UNBOUND_PANDA_ROOT` at the frontend containing `run/ctr-hello.3dsx`. Without that variable the optional engine test skips its 3DS section.
+Keep the server running on port 4173. In a second PowerShell terminal, point `UNBOUND_PANDA_ROOT` at the frontend containing `run/ctr-hello.3dsx`. Without that variable the optional engine test generates a minimal 3DS program. The save test generates its own homebrew programs for both consoles.
 
 ```powershell
 $env:UNBOUND_PANDA_ROOT = 'C:/path/to/panda3ds-webxr'
@@ -55,6 +63,8 @@ node scripts/gamecube-input-test.mjs --offline
 ```
 
 The original GameCube programs exercise rendering, disc reads and controller input. The 3DS homebrew probe has produced black video despite advancing ticks. Its startup checks cannot establish rendering quality. See the optional local-file tests below for the separate commercial-game observations.
+
+The manual save test uses original homebrew programs. One reads and increments a byte on Slot A through the GameCube EXI interface. The other uses the 3DS filesystem service to format an archive, write a counter and increment it on the next launch. Both tests import a download in a fresh browser profile. The GameCube test also reloads the player and restores slot 9 while paused. The disc tests exercise F2 and F4 on generated ISO, GCM and RVZ images. These tests do not establish compatibility with individual commercial titles.
 
 ## Source and build provenance
 

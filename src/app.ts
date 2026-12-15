@@ -1,3 +1,4 @@
+import { packSnapshot, unpackSnapshot } from "./core/gamecube-state";
 import {
   encodeBackup,
   decodeBackup,
@@ -430,7 +431,7 @@ async function launch(game: Game, backup?: SaveFiles) {
     c.name + (c.optionalCore ? " · " + resourceLabel : "");
   $("resourceWarning").hidden = !c.optionalCore;
   $("resourceWarning").textContent = c.optionalCore
-    ? "Export your save before restarting or leaving."
+    ? "Export your save before exit or restart."
     : "";
   const speedAvailable = supportsSetting(c.id, "speed");
   $("speedControls").hidden = !speedAvailable;
@@ -446,8 +447,11 @@ async function launch(game: Game, backup?: SaveFiles) {
     "importState",
     "slot",
   ]) {
-    $(id).hidden = !c.capabilities.states;
-    ($(id) as HTMLButtonElement).disabled = !c.capabilities.states;
+    const unavailable =
+      !c.capabilities.states ||
+      (!!c.optionalCore && (id === "exportState" || id === "importState"));
+    $(id).hidden = unavailable;
+    ($(id) as HTMLButtonElement).disabled = unavailable;
   }
   ($("pause") as HTMLButtonElement).disabled = false;
   ($("reset") as HTMLButtonElement).disabled = false;
@@ -646,13 +650,30 @@ input("volume").onchange = handle(() =>
 );
 $("saveState").onclick = handle(async () => {
   const game = requireGame();
-  await store.put("states", key(), stateEnvelope(game, adapter!.state()));
-  notice("State saved in slot " + select("slot").value);
+  const current = adapter!,
+    slot = select("slot").value,
+    id = key();
+  const data = current.state();
+  const state =
+    current instanceof OptionalCoreAdapter
+      ? await packSnapshot(game.id, current.buildId, data)
+      : stateEnvelope(game, data);
+  await store.put("states", id, state);
+  if (current === adapter) notice("State saved in slot " + slot);
 });
 $("loadState").onclick = handle(async () => {
+  const game = requireGame(),
+    current = adapter!;
   const state = await store.get("states", key());
+  if (current !== adapter) return;
   if (!state) throw Error("This slot is empty");
-  adapter!.restore(readState(requireGame(), state));
+  const data =
+    current instanceof OptionalCoreAdapter
+      ? await unpackSnapshot(game.id, current.buildId, state)
+      : readState(game, state);
+  if (current !== adapter) return;
+  keyboard.release();
+  current.restore(data);
   notice("State restored");
 });
 $("exportState").onclick = handle(() =>
@@ -664,11 +685,15 @@ $("exportState").onclick = handle(() =>
 );
 $("importState").onclick = () => input("stateFile").click();
 input("stateFile").onchange = handle(async () => {
-  requireGame();
+  const game = requireGame(),
+    current = adapter!;
+  if (current instanceof OptionalCoreAdapter) return;
   const file = input("stateFile").files?.[0];
   if (!file) return;
   if (file.size > 130 * 1024 * 1024) throw Error("State file too large");
-  adapter!.restore(readState(active!, JSON.parse(await file.text())));
+  const data = readState(game, JSON.parse(await file.text()));
+  if (current !== adapter) return;
+  current.restore(data);
   notice("State imported");
   input("stateFile").value = "";
 });

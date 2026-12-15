@@ -48,6 +48,15 @@ try {
       .waitFor({ timeout: 70000 });
     const frame = page.frames().find((f) => f !== page.mainFrame());
     await frame.waitForFunction(() => unbound.frames > 25);
+    await frame.locator("canvas").focus();
+    await page.keyboard.press("F2");
+    await page.getByText("State saved in slot 0").waitFor();
+    await page.keyboard.press("F4");
+    await page.getByText("State restored").waitFor();
+    await frame.waitForFunction(
+      (n) => unbound.frames > n + 5,
+      await frame.evaluate(() => unbound.frames),
+    );
     const png = await frame.locator("canvas").screenshot();
     const colors = await page.evaluate(async (b64) => {
       const i = new Image();
