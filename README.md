@@ -2,9 +2,25 @@
 
 # UnboundEMU
 
-Play your own game files in a browser and export the emulator as a single offline HTML file. UnboundEMU stores your library, covers, settings and saves in your browser. No account or backend is required.
+**Choose your consoles and export the entire emulator as one HTML file.** Open it in a browser to play offline, or embed it on a website that supports scripts and browser storage. Once exported, UnboundEMU runs without a backend, an account or a connection to an emulator service.
 
-[Run locally](#run-locally) · [Console support](#consoles) · [Offline export](#play-offline) · [Contributing](CONTRIBUTING.md)
+[Export HTML](#export-html) · [Run locally](#run-locally) · [Console support](#consoles) · [Contributing](CONTRIBUTING.md)
+
+## Export HTML
+
+1. [Run UnboundEMU locally](#run-locally) and click **Export HTML** in the library.
+2. Select the consoles you want. The estimated file size updates as you choose. Game Boy, Game Boy Color and Game Boy Advance share one engine.
+3. Click **Download HTML** to save `UnboundEMU.html`. The file includes the app, selected engines and license notices. Your games, saves, covers and settings stay in your browser.
+
+### Play offline
+
+Open `UnboundEMU.html` directly in your browser and click **Import games**. You can stop the local server and take the file to another computer. To bring your progress with you, [export your saves separately](#keep-your-progress).
+
+### Embed on a website
+
+Use the exported file as a standalone page or load it in an iframe. Site builders can limit the size of pasted HTML or restrict scripts and storage. If space is tight, export only the engines you need.
+
+Public hosting and distribution of compiled builds are on hold pending the [engine source and license checks](docs/deployment.md#distribution-checklist). This repository contains the source and build instructions.
 
 ![The UnboundEMU library with four original test programs, custom covers and favorites](docs/screenshots/library.png)
 
@@ -26,6 +42,14 @@ npm run dev
 Open [127.0.0.1:4173](http://127.0.0.1:4173) and keep the terminal open. Choose **Import games** or drop an uncompressed file into the library, then select **Play**. Only import files you have permission to use. No commercial games, firmware dumps or keys are included.
 
 **Try it without a game.** In a second terminal, run `node scripts/test-roms.mjs` from the project root. Import `.artifacts/roms/unbound-gba.gba` to render a simple color test. Press Ctrl+C in the server terminal when you're finished.
+
+**Export from the terminal.** After `npm run build`, you can generate one HTML file for all six standard consoles without starting the local server.
+
+```sh
+npm run export -- mgba desmume genesis_plus_gx mupen64plus_next
+```
+
+Open the generated HTML file in `dist/`. For a smaller export, keep only the engine names you need. See the [deployment guide](docs/deployment.md) for examples.
 
 ## Consoles
 
@@ -64,18 +88,6 @@ GameCube also supports manual **Save state** and **Load state** in local slots 0
 On standard consoles, use the game's save menu and **Export save** to back up cartridge data. **Save state** captures a separate snapshot in one of ten slots (0–9). State files need the same game and a compatible core version.
 
 Storage is local to the browser profile and site. Opening the same URL elsewhere does **not** sync saves. Export a backup before clearing site data, switching devices or moving an HTML file. On the other device, import the same game, launch it and use **Import save** or **Import state**.
-
-## Play offline
-
-Choose **Export HTML**, select the engines you need, then **Download HTML**. Open the file in a browser and import your games there. Exports include the app, selected engines and license notices. Your games, covers, settings and saves stay in the original browser storage.
-
-For the six standard consoles in one file, run the following after building.
-
-```sh
-npm run export -- mgba desmume genesis_plus_gx mupen64plus_next
-```
-
-Look in `dist/` for the generated HTML. See the [deployment guide](docs/deployment.md) for selective exports and browser storage limits.
 
 ## Development and licensing
 
