@@ -141,3 +141,22 @@ test("GB and GBC validate checksum, size and color hardware flag", async () => {
   assert.throws(() => identify("bad.gb", bad));
   assert.throws(() => identify("short.gb", mono.subarray(0, 32767)));
 });
+
+import { psxDisc, psxProgram } from "../scripts/psx-probe.mjs";
+test("PS1 discs share extensions with Genesis and GameCube without stealing their imports", () => {
+  for (const [ext, bytes] of [
+    ["iso", psxDisc()],
+    ["bin", psxDisc(true)],
+    ["exe", psxProgram()],
+    ["psx", psxProgram()],
+  ]) {
+    assert.equal(identify("probe." + ext, bytes).id, "psx");
+    assert.throws(() =>
+      identify("probe." + ext, bytes.subarray(0, bytes.length - 1)),
+    );
+  }
+  const exe = psxProgram();
+  exe.writeUInt32LE(0x80200000, 0x18);
+  assert.throws(() => identify("probe.exe", exe));
+  assert.throws(() => identify("probe.iso", new Uint8Array(2048 * 30)));
+});

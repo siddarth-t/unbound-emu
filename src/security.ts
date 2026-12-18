@@ -1,13 +1,16 @@
 import { validateGameCubeDisc, validateGameCubeRvz } from "./core/disc";
+import { isPSDisc, validatePSExe } from "./core/playstation";
 import { consoles, consoleById } from "./registry";
 import type { Game } from "./core/types";
 export function identify(name: string, bytes: Uint8Array) {
   const ext = name.split(".").pop()?.toLowerCase();
   let c = consoles.find((c) => c.extensions.includes(ext || ""));
-  if (!c)
-    throw Error(
-      "Choose a supported cartridge, 3DS homebrew or decrypted game, or a GameCube DOL, ISO, GCM or RVZ file.",
+  if (ext === "iso" || ext === "bin")
+    c = consoleById(
+      isPSDisc(bytes) ? "psx" : ext === "iso" ? "gamecube" : "genesis",
     );
+  if (!c) throw Error("Choose a supported game file.");
+  if (c.id === "psx" && (ext === "exe" || ext === "psx")) validatePSExe(bytes);
   if (bytes.length < c.screens.length * 192 || bytes.length > c.maxBytes)
     throw Error("ROM size is outside supported limits.");
   if (c.id === "gb" || c.id === "gbc") {

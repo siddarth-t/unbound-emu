@@ -2,7 +2,7 @@ import { consoleById } from "./registry";
 import type { ConsoleId } from "./core/types";
 import type { SettingValues } from "./settings";
 export function maxPlayers(id: ConsoleId) {
-  return id === "n64" ? 4 : id === "genesis" ? 2 : 1;
+  return id === "n64" ? 4 : id === "genesis" || id === "psx" ? 2 : 1;
 }
 export function playerCount(id: ConsoleId, values: SettingValues) {
   return Math.max(
@@ -64,7 +64,7 @@ export function controllerDefaults(
     result: SettingValues = {},
     used = new Set(reserved);
   const preferred =
-    id === "genesis" && count > 1
+    id === "psx" && count > 1
       ? [
           [
             "KeyW",
@@ -73,12 +73,14 @@ export function controllerDefaults(
             "KeyD",
             "KeyF",
             "KeyG",
-            "KeyH",
-            "KeyV",
-            "KeyB",
-            "KeyN",
+            "KeyR",
+            "KeyT",
+            "KeyQ",
+            "KeyE",
             "Digit1",
+            "Digit2",
             "ShiftLeft",
+            "KeyV",
           ],
           [
             "ArrowUp",
@@ -87,70 +89,103 @@ export function controllerDefaults(
             "ArrowRight",
             "KeyJ",
             "KeyK",
-            "KeyL",
             "KeyU",
             "KeyI",
+            "KeyY",
             "KeyO",
-            "Enter",
+            "Digit8",
+            "Digit9",
             "ShiftRight",
+            "Enter",
           ],
         ]
-      : count === 1
-        ? []
-        : [
+      : id === "genesis" && count > 1
+        ? [
             [
-              "Digit1",
-              "Digit2",
-              "Digit3",
-              "Digit4",
-              "KeyZ",
-              "KeyX",
-              "Enter",
-              "KeyQ",
-              "KeyE",
-              "ShiftLeft",
               "KeyW",
               "KeyS",
               "KeyA",
               "KeyD",
-              "KeyR",
               "KeyF",
-              "KeyC",
+              "KeyG",
+              "KeyH",
               "KeyV",
+              "KeyB",
+              "KeyN",
+              "Digit1",
+              "ShiftLeft",
             ],
             [
               "ArrowUp",
               "ArrowDown",
               "ArrowLeft",
               "ArrowRight",
-              "KeyN",
-              "KeyB",
-              "ShiftRight",
-              "KeyU",
-              "KeyO",
-              "KeyH",
-              "KeyI",
-              "KeyK",
               "KeyJ",
+              "KeyK",
               "KeyL",
-              "Digit7",
-              "Digit8",
-              "Digit9",
-              "Digit0",
+              "KeyU",
+              "KeyI",
+              "KeyO",
+              "Enter",
+              "ShiftRight",
             ],
-            [
-              "Numpad8",
-              "Numpad2",
-              "Numpad4",
-              "Numpad6",
-              "Numpad1",
-              "Numpad3",
-              "Numpad0",
-              "Numpad7",
-              "Numpad9",
-              "Numpad5",
-            ],
-          ];
+          ]
+        : count === 1
+          ? []
+          : [
+              [
+                "Digit1",
+                "Digit2",
+                "Digit3",
+                "Digit4",
+                "KeyZ",
+                "KeyX",
+                "Enter",
+                "KeyQ",
+                "KeyE",
+                "ShiftLeft",
+                "KeyW",
+                "KeyS",
+                "KeyA",
+                "KeyD",
+                "KeyR",
+                "KeyF",
+                "KeyC",
+                "KeyV",
+              ],
+              [
+                "ArrowUp",
+                "ArrowDown",
+                "ArrowLeft",
+                "ArrowRight",
+                "KeyN",
+                "KeyB",
+                "ShiftRight",
+                "KeyU",
+                "KeyO",
+                "KeyH",
+                "KeyI",
+                "KeyK",
+                "KeyJ",
+                "KeyL",
+                "Digit7",
+                "Digit8",
+                "Digit9",
+                "Digit0",
+              ],
+              [
+                "Numpad8",
+                "Numpad2",
+                "Numpad4",
+                "Numpad6",
+                "Numpad1",
+                "Numpad3",
+                "Numpad0",
+                "Numpad7",
+                "Numpad9",
+                "Numpad5",
+              ],
+            ];
   for (let p = 0; p < Math.min(count, maxPlayers(id)); p++)
     c.buttons.forEach((b, i) => {
       const want = count === 1 ? b.key : preferred[p]?.[i];

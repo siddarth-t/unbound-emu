@@ -7,7 +7,13 @@ const paths = [
   "emulator.min.css",
   "compression/extract7z.js",
   "compression/extractzip.js",
-  ...["mgba", "desmume", "genesis_plus_gx", "mupen64plus_next"].flatMap((c) => [
+  ...[
+    "mgba",
+    "desmume",
+    "genesis_plus_gx",
+    "mupen64plus_next",
+    "pcsx_rearmed",
+  ].flatMap((c) => [
     "cores/" + c + "-wasm.data",
     "cores/" + c + "-legacy-wasm.data",
     "cores/reports/" + c + ".json",

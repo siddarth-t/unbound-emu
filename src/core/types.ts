@@ -5,6 +5,7 @@ export type ConsoleId =
   | "nds"
   | "genesis"
   | "n64"
+  | "psx"
   | "3ds"
   | "gamecube";
 export interface ConsoleManifest {

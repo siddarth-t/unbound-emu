@@ -370,10 +370,12 @@ async function importFiles(files: FileList | File[]) {
   let added = 0;
   for (const file of Array.from(files)) {
     try {
-      const candidate = consoles.find((c) =>
-        c.extensions.includes(file.name.split(".").pop()?.toLowerCase() || ""),
-      );
-      if (!candidate || file.size > candidate.maxBytes)
+      const ext = file.name.split(".").pop()?.toLowerCase() || "";
+      if (
+        !consoles.some(
+          (c) => c.extensions.includes(ext) && file.size <= c.maxBytes,
+        )
+      )
         throw Error("Unsupported file or ROM too large");
       let bytes: Uint8Array = new Uint8Array(await file.arrayBuffer());
       const c = identify(file.name, bytes);
@@ -429,10 +431,13 @@ async function launch(game: Game, backup?: SaveFiles) {
   const c = consoleById(game.console);
   $("system").textContent =
     c.name + (c.optionalCore ? " · " + resourceLabel : "");
-  $("resourceWarning").hidden = !c.optionalCore;
-  $("resourceWarning").textContent = c.optionalCore
-    ? "Export your save before exit or restart."
-    : "";
+  $("resourceWarning").hidden = !c.optionalCore && c.id !== "psx";
+  $("resourceWarning").textContent =
+    c.id === "psx"
+      ? c.bios
+      : c.optionalCore
+        ? "Export your save before exit or restart."
+        : "";
   const speedAvailable = supportsSetting(c.id, "speed");
   $("speedControls").hidden = !speedAvailable;
   input("speed").disabled = input("speedToggle").disabled = !speedAvailable;
@@ -729,9 +734,23 @@ input("saveFile").onchange = handle(async () => {
     return;
   }
   if (file.size > 16 * 1024 * 1024) throw Error("Save too large");
+  const current = adapter;
   const bytes = new Uint8Array(await file.arrayBuffer());
+  if (active !== game || adapter !== current || loading) return;
   validateSave(bytes);
-  if (!confirm("Replace the cartridge save and restart this game?")) return;
+  if (
+    game.console === "psx" &&
+    (bytes.length !== 131072 || bytes[0] !== 77 || bytes[1] !== 67)
+  )
+    throw Error("Choose a raw 128 KiB PS1 memory card.");
+  if (
+    !confirm(
+      game.console === "psx"
+        ? "Replace this game's memory card and restart?"
+        : "Replace the cartridge save and restart this game?",
+    )
+  )
+    return;
   await flush();
   keyboard.detach();
   adapter!.dispose();
@@ -771,7 +790,8 @@ $("settings").onclick = handle(async () => {
     check.type = "checkbox";
     check.value = c.core;
     check.onchange = handle(exportSize);
-    check.checked = !c.optionalCore;
+    // Preserve the six-console default for existing standalone exports.
+    check.checked = !c.optionalCore && c.id !== "psx";
     label.append(
       check,
       document.createTextNode(

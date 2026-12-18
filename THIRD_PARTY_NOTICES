@@ -24,6 +24,10 @@ The browser adapter loads local assets in memory. Downloaded vendor files remain
 Full license texts are in licenses/. Source provenance must be checked against the upstream build revision before distributing compiled cores publicly. A project link alone is not a substitute for corresponding source.
 The application ships without game ROMs, commercial artwork or proprietary firmware dumps. scripts/test-roms.mjs creates original hardware test programs locally.
 
+PCSX ReARMed (PlayStation): https://github.com/EmulatorJS/pcsx_rearmed
+Original project https://github.com/notaz/pcsx_rearmed. Copyright PCSX and PCSX ReARMed contributors.
+GPL-2.0 text included in licenses/GPL-2.0.txt. Uses the core's HLE BIOS.
+
 Genesis Plus GX: https://github.com/EmulatorJS/Genesis-Plus-GX
 Original project https://github.com/ekeeke/Genesis-Plus-GX. Custom non-commercial license; see licenses/genesis_plus_gx.txt.
 Mupen64Plus-Next: https://github.com/EmulatorJS/mupen64plus-libretro-nx

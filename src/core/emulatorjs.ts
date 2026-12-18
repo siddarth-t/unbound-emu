@@ -67,8 +67,11 @@ export class EmulatorAdapter implements CoreAdapter {
       this.urls.push(url);
       paths[asset.path.split("/").pop()!] = url;
     }
-    const romUrl = URL.createObjectURL(new Blob([byteBuffer(rom)]));
-    this.urls.push(romUrl);
+    const romUrl =
+      game.console === "psx"
+        ? "game"
+        : URL.createObjectURL(new Blob([byteBuffer(rom)]));
+    if (game.console !== "psx") this.urls.push(romUrl);
     const frame = document.createElement("iframe");
     this.frame = frame;
     frame.title = game.title;
@@ -160,6 +163,22 @@ export class EmulatorAdapter implements CoreAdapter {
                 return -1;
               }
             };
+            // Preserve a meaningful suffix and avoid a second full-disc Blob/fetch.
+            if (game.console === "psx") {
+              Object.assign(proto, {
+                async downloadRom(this: {
+                  fileName: string;
+                  gameManager: Runtime["gameManager"];
+                }) {
+                  /* Only one engine instance runs per frame. */
+                  const ext = game.filename.split(".").pop()!.toLowerCase();
+                  this.fileName =
+                    "disc." +
+                    (ext === "iso" ? "iso" : ext === "bin" ? "bin" : "exe");
+                  this.gameManager.writeFile("/" + this.fileName, rom);
+                },
+              });
+            }
             const e = new w.EmulatorJS("#game", {
               system: manifest.core,
               controlScheme:

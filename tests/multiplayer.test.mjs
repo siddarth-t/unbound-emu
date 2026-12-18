@@ -19,6 +19,7 @@ test("every supported count has complete conflict-free reset defaults", () => {
   for (const [id, max, buttons] of [
     ["n64", 4, 18],
     ["genesis", 2, 12],
+    ["psx", 2, 14],
   ])
     for (let count = 1; count <= max; count++) {
       const d = controllerDefaults(id, count);

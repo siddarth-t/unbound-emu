@@ -24,6 +24,14 @@ bios/
 *.gen
 *.smd
 *.bin
+*.exe
+*.psx
+*.chd
+*.cue
+*.img
+*.pbp
+*.mcr
+*.mcd
 *.z64
 *.v64
 *.n64
