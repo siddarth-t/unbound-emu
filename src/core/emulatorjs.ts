@@ -1,4 +1,5 @@
 import type { CoreAdapter, Game } from "./types";
+import { psTrackName } from "./playstation";
 import { consoleById } from "../registry";
 import { getLock, forCores, assetBytes, byteBuffer } from "../assets";
 import type { SettingValues } from "../settings";
@@ -170,12 +171,28 @@ export class EmulatorAdapter implements CoreAdapter {
                   fileName: string;
                   gameManager: Runtime["gameManager"];
                 }) {
-                  /* Only one engine instance runs per frame. */
-                  const ext = game.filename.split(".").pop()!.toLowerCase();
-                  this.fileName =
-                    "disc." +
-                    (ext === "iso" ? "iso" : ext === "bin" ? "bin" : "exe");
-                  this.gameManager.writeFile("/" + this.fileName, rom);
+                  if (game.psxCue) {
+                    let offset = 0;
+                    for (const [index, size] of game.psxCue.sizes.entries()) {
+                      this.gameManager.writeFile(
+                        "/" + psTrackName(index),
+                        rom.subarray(offset, offset + size),
+                      );
+                      offset += size;
+                    }
+                    this.fileName = "disc.cue";
+                    this.gameManager.writeFile(
+                      "/disc.cue",
+                      new TextEncoder().encode(game.psxCue.text),
+                    );
+                  } else {
+                    const ext = game.filename.split(".").pop()!.toLowerCase();
+                    this.fileName =
+                      "disc." +
+                      (["iso", "bin", "chd"].includes(ext) ? ext : "exe");
+                    this.gameManager.writeFile("/" + this.fileName, rom);
+                  }
+                  rom = new Uint8Array();
                 },
               });
             }

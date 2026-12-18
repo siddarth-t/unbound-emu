@@ -1,5 +1,5 @@
 // Original MIPS program. Initialize the GPU and fill a 320x240 display.
-export function psxProgram() {
+export function psxProgram(secondPort = false) {
   const program = Buffer.alloc(4096);
   program.write("PS-X EXE");
   for (const [offset, value] of [
@@ -31,6 +31,7 @@ export function psxProgram() {
     0x0c00002c,
     0x24090016,
     0x3c081f80,
+    secondPort ? 0x00021402 : 0, // Move port 2's high halfword into the low half.
     0x304a0040,
     0x3c090200,
     0x352900e0,
@@ -120,4 +121,34 @@ export function psxDisc(raw = false) {
     bin.set(sector(i), off + 24);
   }
   return bin;
+}
+
+// Uncompressed CHD v5 with one raw CD track and empty subchannels.
+export function psxChd() {
+  const bin = psxDisc(true),
+    unit = 2448,
+    hunk = 8 * unit,
+    frames = bin.length / 2352;
+  const count = Math.ceil(frames / 8),
+    meta = 124 + 4 * count;
+  const chd = Buffer.alloc((count + 1) * hunk);
+  chd.write("MComprHD");
+  chd.writeUInt32BE(124, 8);
+  chd.writeUInt32BE(5, 12);
+  chd.writeBigUInt64BE(BigInt(frames * unit), 32);
+  chd.writeBigUInt64BE(124n, 40);
+  chd.writeBigUInt64BE(BigInt(meta), 48);
+  chd.writeUInt32BE(hunk, 56);
+  chd.writeUInt32BE(unit, 60);
+  for (let i = 0; i < count; i++) chd.writeUInt32BE(i + 1, 124 + 4 * i);
+  chd.write("CHT2", meta);
+  const text =
+    "TRACK:1 TYPE:MODE2_RAW SUBTYPE:NONE FRAMES:" +
+    frames +
+    " PREGAP:0 PGTYPE:MODE1 PGSUB:NONE POSTGAP:0\0";
+  chd.writeUInt32BE(text.length, meta + 4);
+  chd.write(text, meta + 16);
+  for (let i = 0; i < frames; i++)
+    chd.set(bin.subarray(i * 2352, (i + 1) * 2352), hunk + i * unit);
+  return chd;
 }

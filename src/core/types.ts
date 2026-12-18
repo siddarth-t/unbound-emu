@@ -28,6 +28,7 @@ export interface Game {
   title: string;
   console: ConsoleId;
   filename: string;
+  psxCue?: { text: string; sizes: number[] };
   bytes: number;
   favorite: boolean;
   lastPlayed: number;

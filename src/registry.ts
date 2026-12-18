@@ -123,7 +123,7 @@ export const consoles: ConsoleManifest[] = [
     id: "psx",
     name: "Sony PlayStation (PS1)",
     core: "pcsx_rearmed",
-    extensions: ["bin", "iso", "exe", "psx"],
+    extensions: ["bin", "iso", "exe", "psx", "chd"],
     maxBytes: 900 * 1024 * 1024,
     screens: [{ width: 320, height: 240 }],
     bios: "Built-in HLE BIOS. Some games may be incompatible.",

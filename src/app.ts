@@ -5,6 +5,7 @@ import {
   maxBackupBytes,
   type SaveFiles,
 } from "./manual-save";
+import { readPSCue } from "./core/playstation";
 import { playerCount, bindingId } from "./multiplayer";
 import { SettingsPanel } from "./settings-panel";
 import { KeyboardInput } from "./input";
@@ -368,17 +369,25 @@ function render() {
 async function importFiles(files: FileList | File[]) {
   if (active || loading) throw Error("Exit the current game before importing.");
   let added = 0;
-  for (const file of Array.from(files)) {
+  const selected = Array.from(files);
+  const disc = await readPSCue(selected, consoleById("psx").maxBytes);
+  for (const file of selected) {
+    if (disc?.tracks.includes(file)) continue;
+    const cue = disc?.sheet === file ? disc : undefined;
     try {
       const ext = file.name.split(".").pop()?.toLowerCase() || "";
       if (
-        !consoles.some(
-          (c) => c.extensions.includes(ext) && file.size <= c.maxBytes,
-        )
+        ((ext === "exe" || ext === "psx") && file.size > 0x200800) ||
+        (!cue &&
+          !consoles.some(
+            (c) => c.extensions.includes(ext) && file.size <= c.maxBytes,
+          ))
       )
         throw Error("Unsupported file or ROM too large");
-      let bytes: Uint8Array = new Uint8Array(await file.arrayBuffer());
-      const c = identify(file.name, bytes);
+      let bytes: Uint8Array = new Uint8Array(
+        await (cue ? new Blob(cue.tracks) : file).arrayBuffer(),
+      );
+      const c = cue ? consoleById("psx") : identify(file.name, bytes);
       bytes = normalizeRom(c.id, bytes);
       if (
         window.UNBOUND_BUNDLE &&
@@ -387,13 +396,19 @@ async function importFiles(files: FileList | File[]) {
         )
       )
         throw Error("This export does not include " + c.name);
-      const id = await hash(bytes);
+      const digest = await hash(bytes);
+      const id = cue
+        ? await hash(
+            new TextEncoder().encode(JSON.stringify([digest, cue.layout])),
+          )
+        : digest;
       if (games.some((g) => g.id === id)) continue;
       const game: Game = {
         id,
         title: file.name.replace(/\.[^.]+$/, ""),
         console: c.id,
         filename: file.name,
+        psxCue: cue?.layout,
         bytes: bytes.length,
         favorite: false,
         lastPlayed: 0,
@@ -588,17 +603,21 @@ const requireGame = () => {
 const key = () => requireGame().id + ":" + select("slot").value;
 $("import").onclick = $("emptyImport").onclick = () => input("roms").click();
 input("roms").onchange = handle(async () => {
-  await importFiles(input("roms").files!);
+  const files = Array.from(input("roms").files!);
   input("roms").value = "";
+  await importFiles(files);
 });
 document.addEventListener("dragover", (e) => e.preventDefault());
 document.addEventListener("drop", (e) => {
   e.preventDefault();
   if (e.dataTransfer) handle(() => importFiles(e.dataTransfer!.files))();
 });
-input("roms").accept = consoles
-  .flatMap((c) => c.extensions.map((e) => "." + e))
-  .join(",");
+input("roms").accept = [
+  ...new Set([
+    ".cue",
+    ...consoles.flatMap((c) => c.extensions.map((e) => "." + e)),
+  ]),
+].join(",");
 for (const c of consoles) {
   const option = document.createElement("option");
   option.value = c.id;
@@ -791,7 +810,8 @@ $("settings").onclick = handle(async () => {
     check.value = c.core;
     check.onchange = handle(exportSize);
     // Preserve the six-console default for existing standalone exports.
-    check.checked = !c.optionalCore && c.id !== "psx";
+    check.checked =
+      !c.optionalCore && (c.id !== "psx" || !!window.UNBOUND_BUNDLE);
     label.append(
       check,
       document.createTextNode(

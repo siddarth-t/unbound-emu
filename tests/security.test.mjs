@@ -1,3 +1,4 @@
+import { psxDisc, psxProgram, psxChd } from "../scripts/psx-probe.mjs";
 import { rvzProbe } from "../scripts/rvz-probe.mjs";
 import { gamecubeDiscProbe } from "../scripts/gamecube-disc-probe.mjs";
 import { test } from "node:test";
@@ -142,7 +143,6 @@ test("GB and GBC validate checksum, size and color hardware flag", async () => {
   assert.throws(() => identify("short.gb", mono.subarray(0, 32767)));
 });
 
-import { psxDisc, psxProgram } from "../scripts/psx-probe.mjs";
 test("PS1 discs share extensions with Genesis and GameCube without stealing their imports", () => {
   for (const [ext, bytes] of [
     ["iso", psxDisc()],
@@ -159,4 +159,78 @@ test("PS1 discs share extensions with Genesis and GameCube without stealing thei
   exe.writeUInt32LE(0x80200000, 0x18);
   assert.throws(() => identify("probe.exe", exe));
   assert.throws(() => identify("probe.iso", new Uint8Array(2048 * 30)));
+});
+
+test("PS1 CHD v5 validates disc geometry, metadata, dependencies and map bounds", () => {
+  const good = psxChd();
+  assert.equal(identify("probe.chd", good).id, "psx");
+  for (const [offset, value] of [
+    [0, 0],
+    [8, 128],
+    [12, 4],
+    [32, 4],
+    [40, 4],
+    [48, 2],
+    [56, 0],
+    [60, 512],
+    [104, 1],
+    [124, 10000],
+    [Number(good.readBigUInt64BE(48)), 0],
+  ]) {
+    const bad = Buffer.from(good);
+    bad.writeUInt32BE(value, offset);
+    assert.throws(() => identify("bad.chd", bad));
+  }
+  assert.throws(() => identify("bad.chd", good.subarray(0, good.length - 1)));
+});
+
+test("PS1 CUE orders selected tracks, sanitizes names and rejects invalid references", async () => {
+  await build({
+    entryPoints: ["src/core/playstation.ts"],
+    outfile: ".artifacts/ps-cue.mjs",
+    bundle: true,
+    platform: "node",
+    format: "esm",
+  });
+  const { readPSCue } = await import("../.artifacts/ps-cue.mjs");
+  const data = new File([psxDisc(true)], "Game Track.bin"),
+    audio = new File([Buffer.alloc(2352 * 300)], "Music.bin");
+  const cue =
+    'FILE "game track.BIN" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\nFILE Music.bin BINARY\nTRACK 02 AUDIO\nPREGAP 00:02:00\nINDEX 01 00:00:00';
+  const sheet = (text) => new File([text], "Game.cue");
+  const max = data.size + audio.size;
+  const result = await readPSCue([audio, sheet(cue), data], max);
+  assert.deepEqual(result.tracks, [data, audio]);
+  assert.deepEqual(result.layout.sizes, [data.size, audio.size]);
+  assert.match(result.layout.text, /FILE "track01.bin" BINARY/);
+  assert.doesNotMatch(result.layout.text, /game track|music/i);
+  const combined = cue
+    .replace("FILE Music.bin BINARY\n", "")
+    .replace("PREGAP 00:02:00\nINDEX 01 00:00:00", "INDEX 01 00:03:00");
+  assert.equal(
+    (await readPSCue([sheet(combined), data], max)).tracks.length,
+    1,
+  );
+  for (const text of [
+    cue.replace("Music.bin", "../Music.bin"),
+    cue.replace("Music.bin", "missing.bin"),
+    cue.replace("TRACK 02", "TRACK 04"),
+    cue.replace("00:02:00", "00:02:75"),
+    cue.replace("INDEX 01", "INDEX 00"),
+    cue.replace("00:00:00", "00:04:00"),
+    cue.replace("Music.bin", '"game track.BIN"'),
+    "",
+  ]) {
+    await assert.rejects(readPSCue([data, audio, sheet(text)], max));
+  }
+  await assert.rejects(readPSCue([data, sheet(cue)], max), /Missing/);
+  await assert.rejects(readPSCue([data, audio, sheet(cue)], max - 1));
+  await assert.rejects(readPSCue([data, audio, audio, sheet(cue)], max));
+  await assert.rejects(readPSCue([data, audio, sheet(cue), sheet(cue)], max));
+  await assert.rejects(
+    readPSCue(
+      [new File([Buffer.alloc(data.size)], data.name), audio, sheet(cue)],
+      max,
+    ),
+  );
 });
