@@ -75,10 +75,14 @@ try {
   await p.locator("#settings").click();
   const psBox = p.locator('#exportConsoles input[value="pcsx_rearmed"]');
   await psBox.waitFor();
+  assert.equal(
+    await psBox.evaluate((el) => el.labels[0].textContent),
+    "PlayStation 1",
+  );
   assert.equal(await psBox.isChecked(), offline);
   await p.locator("#closeExport").click();
   await p.locator("#appSettings").click();
-  for (const name of ["Keymapping", "Sony PlayStation (PS1)", "Add Player"])
+  for (const name of ["Keymapping", "PlayStation 1", "Add Player"])
     await p.getByRole("button", { name, exact: true }).click();
   await p.locator("#saveSettings").click();
   await p.waitForFunction(

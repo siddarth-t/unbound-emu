@@ -63,11 +63,11 @@ The standard build supports seven consoles through five engines. 3DS and GameCub
 | Nintendo DS | DeSmuME | `.nds` | Standard |
 | Sega Genesis / Mega Drive | Genesis Plus GX | `.md`, `.gen`, `.bin` | Standard |
 | Nintendo 64 | Mupen64Plus-Next | `.z64`, `.v64`, `.n64` | Standard |
-| Sony PlayStation (PS1) | PCSX ReARMed | `.cue` with `.bin` tracks, `.bin`, `.iso`, `.chd` v5, PS-X `.exe` or `.psx` | Standard |
+| PlayStation 1 | PCSX ReARMed | `.cue` with `.bin` tracks, `.bin`, `.iso`, `.chd` v5, PS-X `.exe` or `.psx` | Standard |
 | Nintendo 3DS | Panda3DS | `.3dsx`, decrypted `.3ds`, `.cci`, `.cxi` | Optional · High resource use |
 | Nintendo GameCube | Gecko | `.dol`, `.iso`, `.gcm`, `.rvz` (Zstd or uncompressed) | Optional · High resource use |
 
-**For PS1**, check **Sony PlayStation (PS1)** in **Export HTML**. For a multi-track game, select one CUE sheet and all its BIN files together. The built-in replacement BIOS works without a firmware file, though some games may fail to boot. See [PS1 formats and saves](docs/console-support.md#playstation-discs-and-saves).
+**For PS1**, check **PlayStation 1** in **Export HTML**. For a multi-track game, select one CUE sheet and all its BIN files together. The built-in replacement BIOS works without a firmware file, though some games may fail to boot. See [PS1 formats and saves](docs/console-support.md#playstation-discs-and-saves).
 
 **For 3DS and GameCube, save in the game and use Export save before leaving.** Import the .ue-save file with the same game to resume. Both support volume and mute. Fast-forward is available on 3DS but unavailable on GameCube. They can use several GiB of memory and may run slowly or fail to start. See [controls and format limits](docs/console-support.md) and [tested examples](docs/3ds-gamecube.md) before playing.
 
@@ -75,7 +75,7 @@ The standard build supports seven consoles through five engines. 3DS and GameCub
 
 - Search, favorite, rename or sort games by title, last played or playtime. Choose a cover image or let the player capture one when you exit.
 - Set defaults in **Settings** and customize a title in **Game settings**. Use the fast-forward slider to choose a target speed and press **Space** to toggle it. Actual speed depends on the device and game.
-- For local multiplayer, go to **Settings → Keymapping**, choose **Sony PlayStation (PS1)**, **Sega Genesis / Mega Drive** or **Nintendo 64**, and select **Add Player**. Share one keyboard between two PS1 or Genesis players or up to four N64 players. Adding a player preserves your existing bindings.
+- For local multiplayer, go to **Settings → Keymapping**, choose **PlayStation 1**, **Sega Genesis / Mega Drive** or **Nintendo 64**, and select **Add Player**. Share one keyboard between two PS1 or Genesis players or up to four N64 players. Adding a player preserves your existing bindings.
 
 <details>
 <summary>See the Nintendo 64 keymapping panel</summary>

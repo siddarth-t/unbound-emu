@@ -121,7 +121,7 @@ export const consoles: ConsoleManifest[] = [
   },
   {
     id: "psx",
-    name: "Sony PlayStation (PS1)",
+    name: "PlayStation 1",
     core: "pcsx_rearmed",
     extensions: ["bin", "iso", "exe", "psx", "chd"],
     maxBytes: 900 * 1024 * 1024,

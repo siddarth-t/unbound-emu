@@ -25,7 +25,7 @@ Expected relative integration effort: low to medium, compared with later phases.
 
 Phase exit: each system passes the common release checklist below. Ship one console milestone at a time rather than waiting for the whole wave.
 
-## Phase 2 — Sony PlayStation 1
+## Phase 2 — PlayStation 1
 
 **PS1 is implemented** with PCSX ReARMed and its built-in HLE BIOS. The local site and single-file HTML support BIN/CUE, ISO, CHD v5 and PS-X homebrew. See [PlayStation discs and saves](console-support.md#playstation-discs-and-saves) for controls, memory cards and test coverage.
 
