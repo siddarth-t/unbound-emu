@@ -38,7 +38,7 @@ Validation: scripts/performance-test.mjs checks real core startup, settings prop
 
 ## Local multiplayer keyboard controls
 
-Keymapping > Sega Genesis / Mega Drive supports two controllers; Keymapping > Nintendo 64 supports four. Add Player enables the next controller and selects its tab. Player tabs switch the bindings being edited. Remove last player disables only the last controller and retains its mappings. These counts reflect the current adapters: handheld link play, Genesis multitaps and multiple controllers in the GameCube adapter are not implemented. Games must support local multiplayer themselves.
+PS1 and Sega Genesis / Mega Drive support two controllers each under Keymapping. Nintendo 64 supports four. Add Player enables the next controller and selects its tab. Player tabs switch the bindings being edited. Remove last player disables only the last controller and retains its mappings. These counts reflect the current adapters: handheld link play, Genesis multitaps and multiple controllers in the GameCube adapter are not implemented. Games must support local multiplayer themselves.
 
 Adding/removing players snapshots existing effective bindings, including customized Player 1 keys. It never moves existing players to a new default layout. New players receive available keys; re-added players recover retained mappings. Conflicts with active players or shared shortcuts prevent saving and identify the conflicting actions. Inactive players do not block saving.
 

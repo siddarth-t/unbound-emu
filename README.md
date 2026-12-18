@@ -43,17 +43,17 @@ Open [127.0.0.1:4173](http://127.0.0.1:4173) and keep the terminal open. Choose 
 
 **Try it without a game.** In a second terminal, run `node scripts/test-roms.mjs` from the project root. Import `.artifacts/roms/unbound-gba.gba` to render a simple color test. Press Ctrl+C in the server terminal when you're finished.
 
-**Export from the terminal.** After `npm run build`, you can generate one HTML file for all six standard consoles without starting the local server.
+**Export from the terminal.** After `npm run build`, you can generate one HTML file for all seven standard consoles without starting the local server.
 
 ```sh
-npm run export -- mgba desmume genesis_plus_gx mupen64plus_next
+npm run export -- mgba desmume genesis_plus_gx mupen64plus_next pcsx_rearmed
 ```
 
 Open the generated HTML file in `dist/`. For a smaller export, keep only the engine names you need. See the [deployment guide](docs/deployment.md) for examples.
 
 ## Consoles
 
-The standard build supports six consoles through four engines. 3DS and GameCube require [separate local builds](docs/3ds-gamecube.md#prepare-the-optional-engines).
+The standard build supports seven consoles through five engines. 3DS and GameCube require [separate local builds](docs/3ds-gamecube.md#prepare-the-optional-engines).
 
 | Console | Engine | Accepted files | Build |
 | --- | --- | --- | --- |
@@ -63,8 +63,11 @@ The standard build supports six consoles through four engines. 3DS and GameCube 
 | Nintendo DS | DeSmuME | `.nds` | Standard |
 | Sega Genesis / Mega Drive | Genesis Plus GX | `.md`, `.gen`, `.bin` | Standard |
 | Nintendo 64 | Mupen64Plus-Next | `.z64`, `.v64`, `.n64` | Standard |
+| Sony PlayStation (PS1) | PCSX ReARMed | `.cue` with `.bin` tracks, `.bin`, `.iso`, `.chd` v5, PS-X `.exe` or `.psx` | Standard |
 | Nintendo 3DS | Panda3DS | `.3dsx`, decrypted `.3ds`, `.cci`, `.cxi` | Optional · High resource use |
 | Nintendo GameCube | Gecko | `.dol`, `.iso`, `.gcm`, `.rvz` (Zstd or uncompressed) | Optional · High resource use |
+
+**For PS1**, check **Sony PlayStation (PS1)** in **Export HTML**. For a multi-track game, select one CUE sheet and all its BIN files together. The built-in replacement BIOS works without a firmware file, though some games may fail to boot. See [PS1 formats and saves](docs/console-support.md#playstation-discs-and-saves).
 
 **For 3DS and GameCube, save in the game and use Export save before leaving.** Import the .ue-save file with the same game to resume. Both support volume and mute. Fast-forward is available on 3DS but unavailable on GameCube. They can use several GiB of memory and may run slowly or fail to start. See [controls and format limits](docs/console-support.md) and [tested examples](docs/3ds-gamecube.md) before playing.
 
@@ -72,7 +75,7 @@ The standard build supports six consoles through four engines. 3DS and GameCube 
 
 - Search, favorite, rename or sort games by title, last played or playtime. Choose a cover image or let the player capture one when you exit.
 - Set defaults in **Settings** and customize a title in **Game settings**. Use the fast-forward slider to choose a target speed and press **Space** to toggle it. Actual speed depends on the device and game.
-- For local multiplayer, go to **Settings → Keymapping**, choose **Sega Genesis / Mega Drive** or **Nintendo 64**, and select **Add Player**. Share one keyboard between two Genesis players or up to four N64 players. Adding a player preserves your existing bindings.
+- For local multiplayer, go to **Settings → Keymapping**, choose **Sony PlayStation (PS1)**, **Sega Genesis / Mega Drive** or **Nintendo 64**, and select **Add Player**. Share one keyboard between two PS1 or Genesis players or up to four N64 players. Adding a player preserves your existing bindings.
 
 <details>
 <summary>See the Nintendo 64 keymapping panel</summary>
@@ -85,7 +88,7 @@ The standard build supports six consoles through four engines. 3DS and GameCube 
 
 GameCube also supports manual **Save state** and **Load state** in local slots 0–9. A state restores the entire session, including Slot A. These slots require the same game and engine build. Use **Export save** to move progress between devices. 3DS has no state support.
 
-On standard consoles, use the game's save menu and **Export save** to back up cartridge data. **Save state** captures a separate snapshot in one of ten slots (0–9). State files need the same game and a compatible core version.
+On standard consoles, use the game's save menu and **Export save** to back up cartridge data or the game's PS1 memory card. **Save state** captures a separate snapshot in one of ten slots (0–9). State files need the same game and a compatible core version.
 
 Storage is local to the browser profile and site. Opening the same URL elsewhere does **not** sync saves. Export a backup before clearing site data, switching devices or moving an HTML file. On the other device, import the same game, launch it and use **Import save** or **Import state**.
 

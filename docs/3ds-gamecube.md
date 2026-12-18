@@ -46,7 +46,7 @@ npm run dev
 
 Preparation reads `build-core/AlberWeb.js` and its WASM file from Panda3DS, plus `crates/web/pkg/gecko_web.js` and `gecko_web_bg.wasm` from Gecko. It writes ignored assets under `public/vendor/` and their hashes to `public/optional-assets.json`. The build merges them into `dist/assets.lock.json`. Check local artifacts against [the tested hashes](../engines/integrated-engines.lock.json) when reproducing a build.
 
-In **Export HTML**, the optional engines start unchecked. A local export with all six engines covers eight consoles. These builds use separate iframes and ordinary ArrayBuffers without cross-origin isolation. Browser storage limits, graphics support and embedding policies still apply.
+In **Export HTML**, the optional engines start unchecked. The six engines in the example cover eight consoles. Append `pcsx_rearmed` to include PS1 as the ninth. These builds use separate iframes and ordinary ArrayBuffers without cross-origin isolation. Browser storage limits, graphics support and embedding policies still apply.
 
 ## Run the probes
 

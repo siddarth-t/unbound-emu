@@ -1,6 +1,6 @@
 # Architecture
 
-The application owns the registry, library, storage, save envelopes and export system. EmulatorJS supplies a browser Libretro frontend and compiled mGBA, DeSmuME, Genesis Plus GX and Mupen64Plus-Next engines. CPU, DMA, interrupts, graphics and sound emulation are upstream work.
+The application owns the registry, library, storage, save envelopes and export system. EmulatorJS supplies a browser Libretro frontend and compiled mGBA, DeSmuME, Genesis Plus GX, Mupen64Plus-Next and PCSX ReARMed engines. CPU, DMA, interrupts, graphics and sound emulation are upstream work.
 
 ```mermaid
 flowchart LR

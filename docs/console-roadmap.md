@@ -1,6 +1,6 @@
 # Console expansion roadmap
 
-The standard build includes GB, GBC, GBA, DS, Genesis and N64. Optional Panda3DS and Gecko builds add 3DS and GameCube support. See the [console guide](console-support.md) for current features. The proposals below have no fixed release dates.
+The standard build includes GB, GBC, GBA, DS, Genesis, N64 and PS1. Optional Panda3DS and Gecko builds add 3DS and GameCube support. See the [console guide](console-support.md) for current features. The proposals below have no fixed release dates.
 
 ## Phase 0 — release foundation
 
@@ -27,15 +27,9 @@ Phase exit: each system passes the common release checklist below. Ship one cons
 
 ## Phase 2 — Sony PlayStation 1
 
-**PS1 is the next major platform**, with PCSX ReARMed as the initial candidate. It needs more than an extension added to the importer:
+**PS1 is implemented** with PCSX ReARMed and its built-in HLE BIOS. The local site and single-file HTML support BIN/CUE, ISO, CHD v5 and PS-X homebrew. See [PlayStation discs and saves](console-support.md#playstation-discs-and-saves) for controls, memory cards and test coverage.
 
-- User-supplied firmware import and a clear missing/invalid-firmware message. The core has an HLE fallback, but upstream documents reduced compatibility; do not silently promise equivalent results.
-- A game bundle containing its cue sheet and referenced tracks. Validate paths and missing tracks; never flatten arbitrary BIN files into unrelated library entries.
-- Evaluate CHD support in the actual browser build, not just the native core. Add multi-disc identity and disc switching only after single-disc loading works.
-- Memory-card save/export behaviour, digital and analog controls, and native-resolution defaults.
-- Measure memory use and startup with disc-sized data. Our current full-file reads, copies and JSON-array state encoding need review before larger systems.
-
-Expected effort: medium to high. First demonstrate a stable desktop session, then test the Chromebook before claiming support there. [PCSX ReARMed firmware, formats and memory cards](https://docs.libretro.com/library/pcsx_rearmed/).
+Next steps include testing compressed CHD codecs, CD audio and sustained gameplay on Chromebooks. Multi-disc switching, analog controls and optional user-provided firmware remain open. [PCSX ReARMed firmware, formats and memory cards](https://docs.libretro.com/library/pcsx_rearmed/).
 
 ## Phase 3 — broader hardware and selective 3D
 

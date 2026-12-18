@@ -8,20 +8,21 @@ Hosting a build makes every file in its output directory accessible to visitors.
 
 ## Offline HTML
 
-**Export HTML** lists prepared engines. The three Game Boy systems share one checkbox. 3DS and GameCube start unchecked. The command line also supports selecting engines.
+**Export HTML** lists prepared engines. The three Game Boy systems share one checkbox. PS1, 3DS and GameCube start unchecked in the local app to keep the default export small. The command line also supports selecting engines.
 
 ```sh
 npm run export -- mgba
-npm run export -- mgba desmume genesis_plus_gx mupen64plus_next
+npm run export -- mgba desmume genesis_plus_gx mupen64plus_next pcsx_rearmed
+npm run export -- pcsx_rearmed
 ```
 
-The first command exports GB, GBC and GBA. The second exports all six standard consoles. With no engine names, `npm run export` includes mGBA and DeSmuME. Open the generated file under `dist/` in a browser. Each export embeds the app, selected engines, asset hashes and license notices. Import games separately.
+The first command exports GB, GBC and GBA. The second exports all seven standard consoles. The third exports only PS1. With no engine names, `npm run export` includes mGBA and DeSmuME. Open the generated file under `dist/` in a browser. Each export embeds the app, selected engines, asset hashes and license notices. Import games separately.
 
 Keep backups of your saves before switching browsers, moving an HTML file or replacing an embed. Browser storage depends on the profile, origin and embedding context. A website and a downloaded file can have separate libraries on the same device. An embed needs permission to run scripts and use storage. Audio and fullscreen may need a click inside the frame. Test on the target browser and host.
 
 ## Standard engine source references
 
-Both variants of the four locked core archives contain `build.json` version 2.0.2 and `core.json`. The build reports omit Git revisions. The WebAssembly files contain the following short identifiers. Each matched a single commit in the most recent 1,000 commits checked on the corresponding EmulatorJS default branch.
+Both variants of the five locked core archives contain `build.json` version 2.0.2 and `core.json`. The build reports omit Git revisions. The WebAssembly files contain the following short identifiers. Each matched a single commit in the most recent 1,000 commits checked on the corresponding EmulatorJS default branch.
 
 | Component | Embedded version string | Matching upstream commit |
 | --- | --- | --- |
@@ -29,11 +30,12 @@ Both variants of the four locked core archives contain `build.json` version 2.0.
 | DeSmuME | `git c6317a4` | [c6317a4](https://github.com/EmulatorJS/desmume/commit/c6317a446c3146ee30efe55a5c0763975a100ce7) |
 | Genesis Plus GX | `v1.7.4 594cdf3` | [594cdf3](https://github.com/EmulatorJS/Genesis-Plus-GX/commit/594cdf3a666546f65f46391c3615ac5e9550bfc1) |
 | Mupen64Plus-Next | `2.8-GLES3 c35e55e` and legacy `2.8-GLES2 c35e55e` | [c35e55e](https://github.com/EmulatorJS/mupen64plus-libretro-nx/commit/c35e55e87cbaa4cfc8355d8f91ceaa2beb212e9d) |
+| PCSX ReARMed | `Starting PCSX-ReARMed 092633f8` | [092633f8](https://github.com/EmulatorJS/pcsx_rearmed/commit/092633f8ad0941958961e71f2cc372ab61364b5a) |
 | RetroArch (shared) | `6dd4353` | [6dd4353](https://github.com/EmulatorJS/RetroArch/commit/6dd4353937ef48b6ec0bfbdbb15d1c5992d86927) |
 
 To repeat the inspection, run `npm run assets:fetch`. For each standard and legacy archive under `public/vendor/cores/`, inspect `core.json`, `build.json` and printable strings in the contained `*_libretro.wasm`. Compare the embedded IDs with the linked repositories. A short ID is evidence for a source revision. It does not show every dependency, compiler option or local change used by the binary producer.
 
-The two DeSmuME archives lack `license.txt`. The [license at the matched revision](https://github.com/EmulatorJS/desmume/blob/c6317a446c3146ee30efe55a5c0763975a100ce7/license.txt) matches [the bundled GPLv2 text](../licenses/GPL-2.0.txt) after whitespace normalization. The other three standard cores include license files.
+The two DeSmuME archives lack `license.txt`. The [license at the matched revision](https://github.com/EmulatorJS/desmume/blob/c6317a446c3146ee30efe55a5c0763975a100ce7/license.txt) matches [the bundled GPLv2 text](../licenses/GPL-2.0.txt) after whitespace normalization. The other four standard cores include license files.
 
 ## Distribution checklist
 
